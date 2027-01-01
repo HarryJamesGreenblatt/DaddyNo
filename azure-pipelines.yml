@@ -1,0 +1,18 @@
+trigger:
+  branches:
+    include:
+      - main
+
+# Azure Repos queues PR validation through the target branch's build policy.
+pool:
+  vmImage: ubuntu-24.04
+
+steps:
+  - bash: |
+      set -euo pipefail
+      az bicep install --version v0.46.1
+      for template in infra/main.bicep infra/access.bicep; do
+        az bicep lint --file "$template"
+        az bicep build --file "$template" --stdout > /dev/null
+      done
+    displayName: Lint and compile staging infrastructure
