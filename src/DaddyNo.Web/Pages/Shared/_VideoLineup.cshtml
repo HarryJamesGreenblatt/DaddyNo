@@ -1,0 +1,32 @@
+@model IReadOnlyList<PublishedVideo>
+
+<section class="work" id="work" aria-labelledby="work-title">
+    <div class="section-top">
+        <div><p class="label accent">The lineup</p><h2 id="work-title">Selected work</h2></div>
+        @if (Model.Count != 0)
+        {
+            <div class="filters" role="group" aria-label="Filter selected work" hidden>
+                <button type="button" data-filter="all" aria-pressed="true">All</button>
+                <button type="button" data-filter="short" aria-pressed="false">Short films</button>
+                <button type="button" data-filter="sketch" aria-pressed="false">Sketches</button>
+                <button type="button" data-filter="commercial" aria-pressed="false">Commercials</button>
+                <button type="button" data-filter="experiment" aria-pressed="false">Experiments</button>
+            </div>
+        }
+    </div>
+    @if (Model.Count == 0)
+    {
+        <p class="empty-lineup">No spots are on the channel yet.</p>
+    }
+    else
+    {
+        <p id="filter-status" class="sr-only" role="status"></p>
+        <p id="filter-empty" class="empty-lineup" hidden>No spots in this category yet.</p>
+        <ul class="grid">
+            @foreach (var video in Model)
+            {
+                <partial name="_VideoCard" model="video" />
+            }
+        </ul>
+    }
+</section>

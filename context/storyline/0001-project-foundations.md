@@ -24,7 +24,7 @@ public site. `producer.daddyno.fun` was selected for the private dashboard.
   merged branch to both remotes.
 - The [initial commit](https://github.com/HarryJamesGreenblatt/DaddyNo/commit/6d937d3949f2ca997b10ae8d673941c2c5e18765)
   seeded the README. The [first ADO PR](https://dev.azure.com/sequitur-scrum/DaddyNo/_git/DaddyNo/pullrequest/20)
-  added the [square badge](../../assets/daddyno-badge.png) and squash-merged as
+  added the [square badge](../../src/DaddyNo.Web/wwwroot/images/daddyno-badge.png) and squash-merged as
   `83848e2`. Both remotes were verified at that commit, and the source branch
   was removed. The ADO project avatar is separate from the README badge.
 - For future PRs, leave them open for the owner's explicit approval. Opening a

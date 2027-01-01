@@ -1,0 +1,7 @@
+@model string?
+@{
+    var artwork = Model is "delivery" or "peel" or "echo" or "mile" ? Model : "night";
+    var viewBox = artwork == "night" ? "0 0 1200 585" : "0 0 480 300";
+    var crop = artwork == "night" ? "x65YMid slice" : "xMidYMid slice";
+}
+<svg class="hero-art" viewBox="@viewBox" preserveAspectRatio="@crop" aria-hidden="true"><use href="@($"#art-{artwork}")"/></svg>

@@ -38,6 +38,12 @@ resource app 'Microsoft.Web/sites@2024-04-01' = {
       minTlsVersion: '1.2'
       scmMinTlsVersion: '1.2'
       ftpsState: 'Disabled'
+      appSettings: [
+        {
+          name: 'VideoStorage__AccountName'
+          value: media.name
+        }
+      ]
     }
   }
 }

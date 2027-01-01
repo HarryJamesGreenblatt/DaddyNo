@@ -1,21 +1,25 @@
 @page
-@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark">
-    <title>Daddy No! | Fake commercials. Odd little films.</title>
-    <link rel="icon" href="~/images/daddyno-badge.png" asp-append-version="true">
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
-</head>
-<body>
-    <main class="station">
-        <img class="badge" src="~/images/daddyno-badge.png" asp-append-version="true" width="96" height="96" alt="">
-        <p class="signal">Stand by</p>
-        <h1>Daddy No<span>!</span></h1>
-        <p class="tagline">Fake commercials. Odd little films.</p>
-    </main>
-</body>
-</html>
+@model IndexModel
+
+<main class="wrap" id="main">
+    <partial name="_FeaturedVideo" model="Model.Featured" />
+    <div class="station-strip" aria-hidden="true"></div>
+    <partial name="_VideoLineup" model="Model.Videos" />
+
+    <section class="studio" id="studio" aria-labelledby="studio-title">
+        <div>
+            <p class="label accent">A Daddy No! production</p>
+            <h2 id="studio-title">Fake commercials.<br>Odd little films.</h2>
+        </div>
+        <p>Daddy No! makes sketches, shorts, and ads for things that don't exist. We use generative tools to make the shots, then cut them by hand. The bad ideas are entirely our own.</p>
+    </section>
+</main>
+
+<dialog id="viewer" aria-labelledby="watch-title">
+    <div class="dialog-bar">
+        <p class="label accent">Watch preview</p>
+        <a class="watch-link" data-full-watch>Open watch page</a>
+        <form method="dialog" asp-antiforgery="false"><button class="close" type="submit" autofocus>Close <span aria-hidden="true">&times;</span></button></form>
+    </div>
+    <div data-viewer-content></div>
+</dialog>

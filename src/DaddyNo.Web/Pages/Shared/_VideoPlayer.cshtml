@@ -1,0 +1,6 @@
+@model PublishedVideo
+
+<video class="video-player" aria-label="@Model.Title" controls playsinline preload="metadata">
+    <source src="@Url.RouteUrl(MediaEndpoints.PlaybackRouteName, new { slug = Model.Slug })" type="video/mp4">
+    Your browser does not support HTML video playback.
+</video>

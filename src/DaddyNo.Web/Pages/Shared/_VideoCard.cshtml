@@ -1,0 +1,18 @@
+@model PublishedVideo
+
+<li data-kind="@VideoPresentation.Kind(Model.Kind)">
+    <a class="card" asp-page="/Watch" asp-route-slug="@Model.Slug" data-watch>
+        <span class="poster">
+            <partial name="_VideoArtwork" model="Model.Artwork" />
+            @if (Model.IsVertical)
+            {
+                <span class="art-tag label">9:16</span>
+            }
+            @if (VideoPresentation.Duration(Model.DurationSeconds) is { } duration)
+            {
+                <span class="runtime label">@duration</span>
+            }
+        </span>
+        <span class="card-title">@Model.Title</span><span class="card-sub">@VideoPresentation.Label(Model.Kind)</span>
+    </a>
+</li>

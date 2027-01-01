@@ -5,6 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="..\..\assets\daddyno-badge.png" Link="wwwroot/images/daddyno-badge.png" />
+    <ProjectReference Include="..\DaddyNo.Video\DaddyNo.Video.csproj" />
+    <PackageReference Include="Azure.Data.Tables" Version="12.13.0" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,30 @@
+@model PublishedVideo?
+
+<section class="hero" aria-labelledby="feature-title">
+    <div class="hero-copy">
+        @if (Model is { } video)
+        {
+            <p class="label accent air">Now airing</p>
+            <h1 id="feature-title">@video.Title</h1>
+            <p class="label">@VideoPresentation.Summary(video)</p>
+            <p class="premise">@video.Description</p>
+            <a class="cta" asp-page="/Watch" asp-route-slug="@video.Slug" data-watch>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5 14 8 4 14.5z"/></svg>
+                Watch the spot
+            </a>
+        }
+        else
+        {
+            <p class="label accent air">Off air</p>
+            <h1 id="feature-title">Stand by</h1>
+            <p class="premise">The lineup is warming up.</p>
+        }
+    </div>
+    <div class="hero-frame" aria-hidden="true">
+        <partial name="_VideoArtwork" model="Model?.Artwork" />
+        @if (!string.IsNullOrWhiteSpace(Model?.FrameNote))
+        {
+            <span class="frame-note label">@Model.FrameNote</span>
+        }
+    </div>
+</section>

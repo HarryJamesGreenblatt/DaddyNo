@@ -1,0 +1,16 @@
+@page "/watch/{slug}"
+@model WatchModel
+
+@if (Model.Video is { } video)
+{
+    ViewData["Title"] = $"{video.Title} | Daddy No!";
+    ViewData["FullWatchPage"] = true;
+
+    <main class="wrap watch-page" id="main">
+        <div class="dialog-bar">
+            <p class="label accent">Now playing</p>
+            <a class="watch-link" asp-page="/Index" asp-fragment="work">Back to the lineup</a>
+        </div>
+        <partial name="_WatchContent" model="video" />
+    </main>
+}

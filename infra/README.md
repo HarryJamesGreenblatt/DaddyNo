@@ -76,3 +76,68 @@ For the Razor deployment, create a `daddyno` Azure Pipelines
 environment and a `sc-daddyno` Azure Resource Manager service connection using workload
 identity federation scoped to `rg-daddyno`. Authorize only the pipeline that
 deploys the app. The connection must not be able to grant Azure roles.
+
+## Publish the first web copy
+
+Deploy the approved `main` build's `web-app` ZIP to the development App Service
+via the Entra-authenticated deployment path. The foundation template sets
+`VideoStorage__AccountName`; if the existing app predates that setting, set it
+to the foundation deployment's `storageAccountName` output before checking the
+site. App Service uses its system-assigned managed identity. No storage keys or
+public container access are needed.
+
+Use only the approved web export of *The Uninvited Guests*: an MP4 with H.264
+video, AAC audio if present, and metadata at the start of the file (fast start).
+Keep masters and review cuts out of `published`. An operator needs Entra data
+write access to the `published` container and `VideoCatalog` table. Upload the
+web copy first, then add its catalog row; the row is what makes it visible.
+
+```powershell
+$group = 'rg-daddyno'
+$foundation = az deployment group show --resource-group $group --name daddyno-foundation `
+    --query properties.outputs -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or -not $foundation.storageAccountName.value -or -not $foundation.appUrl.value) {
+    throw 'Could not resolve the approved development deployment.'
+}
+$account = $foundation.storageAccountName.value
+$slug = 'the-uninvited-guests'
+$webCopy = 'C:\path\to\approved-web-copy.mp4'
+
+az storage blob upload --auth-mode login --account-name $account --container-name published `
+    --name "$slug.mp4" --file $webCopy --content-type video/mp4 --overwrite false
+if ($LASTEXITCODE -ne 0) { throw 'Upload failed; do not publish the catalog entry.' }
+
+$entry = @('PartitionKey=videos', "RowKey=$slug", 'Title=The Uninvited Guests',
+    'IsPublished=true', 'IsPublished@odata.type=Edm.Boolean',
+    'Kind=sketch', 'DurationSeconds=30', 'DurationSeconds@odata.type=Edm.Int32',
+    'IsFeatured=true', 'IsFeatured@odata.type=Edm.Boolean',
+    'SortOrder=10', 'SortOrder@odata.type=Edm.Int32')
+az storage entity insert --auth-mode login --account-name $account --table-name VideoCatalog `
+    --if-exists fail --entity @entry
+if ($LASTEXITCODE -ne 0) { throw 'Catalog insert failed.' }
+```
+
+Optional lineup metadata: `Description` and `FrameNote` are display strings;
+`Kind` is `short`, `sketch`, `commercial`, or `experiment`; `DurationSeconds`
+is an integer; `IsVertical` and `IsFeatured` are Boolean. `Artwork` can select a
+built-in illustration (`night`, `delivery`, `peel`, `echo`, or `mile`); omit it
+for the channel's default illustration. The first featured entry wins, or the
+channel uses the first lineup entry if none is marked. The lineup is sorted by
+`SortOrder` ascending, then by slug. A slug is at most 80 characters and consists
+of lowercase ASCII letters and digits separated by single hyphens. The public
+media endpoint resolves `<slug>.mp4` only from `published`. Setting a catalog
+entry's Boolean `IsPublished` to `false` removes it from the lineup and blocks
+new watch and media requests without deleting the file.
+
+On the development host, verify the homepage link and signed-out playback and
+seeking at `/watch/the-uninvited-guests` on desktop and mobile. Verify that watch
+and media URLs for a draft or unknown slug return `404`. Check the range response:
+
+```powershell
+curl.exe --fail --silent --show-error --range 0-1 --dump-header - --output NUL `
+    "$($foundation.appUrl.value)/media/$slug"
+```
+
+Expect `206 Partial Content`, `Content-Type: video/mp4`, and a `Content-Range`
+for bytes `0-1`. This checks delivery; it does not replace a browser playback
+test.

@@ -17,7 +17,11 @@ for attempt in {1..30}; do
 done
 [[ "$health" == Healthy ]]
 page=$(curl --fail --silent --show-error --max-time 5 "$url/")
-grep -Fq '<h1>Daddy No<span>!</span></h1>' <<< "$page"
-curl --fail --silent --show-error --max-time 5 "$url/css/site.css" | grep -Fq 'tune-in'
-[[ "$(curl --fail --silent --show-error --max-time 5 -o /dev/null -w '%{content_type}' "$url/images/daddyno-badge.png")" == image/png ]]
-echo 'Verified the published landing page, badge, stylesheet, and /healthz.'
+grep -Fq '<span class="wordmark">daddyno<span>.fun</span></span>' <<< "$page"
+grep -Fq '<h1 id="feature-title">Stand by</h1>' <<< "$page"
+curl --fail --silent --show-error --max-time 5 "$url/css/site.css" | grep -Fq 'badge-crt'
+curl --fail --silent --show-error --max-time 5 -o /dev/null "$url/js/site.js"
+badge_path=$(sed -nE 's@.*<img [^>]*src="(/images/[^"]+)".*@\1@p' <<< "$page")
+badge_info=$(curl --fail --silent --show-error --max-time 5 -o /dev/null -w '%{content_type} %{size_download}' "$url$badge_path")
+[[ "$badge_info" =~ ^image/png[[:space:]][1-9][0-9]*$ ]]
+echo 'Verified the published channel shell, badge, stylesheet, script, and /healthz.'
