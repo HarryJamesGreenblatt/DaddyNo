@@ -1,7 +1,8 @@
-# Azure staging
+# DaddyNo Azure infrastructure
 
-`main.bicep` targets `rg-daddyno` in West US 2 and creates the Linux B1 app,
-private draft and published containers, and `VideoCatalog` table. Storage
+Use one resource group, `rg-daddyno`, in West US 3. The template defines
+`asp-daddyno`, `app-daddyno-<unique-id>`, private draft and published
+containers, and the `VideoCatalog` table. Storage
 accepts Entra authorization rather than account keys. `access.bicep` grants
 the app's managed identity data access only to those two containers and that
 table. It is run by an operator with role-assignment permission, not by the
@@ -18,26 +19,42 @@ Branch policies**, add the pipeline under **Build validation** with
 handles pushes; the branch policy queues PR validation. Run it once and
 check the job log. It does not need an Azure service connection.
 
-## Bootstrap staging after the foundation is merged
+## Apply infrastructure from approved main
 
-Use the approved non-production subscription. Select it before running these
-commands; do not use the production subscription or add a custom domain.
-An authorized operator creates the empty resource group if needed:
+Select the approved non-production subscription before running these commands.
+Unsuffixed names do not change the subscription's test-only use. If the
+original group is being deleted, wait for deletion to finish. This block
+creates the group only if it does not exist:
 
 ```powershell
 $group = 'rg-daddyno'
-az group create --name $group --location westus2
-az deployment group validate --resource-group $group --template-file infra/main.bicep
-az deployment group what-if --resource-group $group --template-file infra/main.bicep
+$location = 'westus3'
+$exists = az group exists --name $group -o tsv
+if ($LASTEXITCODE -ne 0) { throw 'Resource group lookup failed.' }
+if ($exists -eq 'false') {
+    az group create --name $group --location $location --tags application=DaddyNo environment=staging
+    if ($LASTEXITCODE -ne 0) { throw 'Resource group creation failed.' }
+}
+$target = az group show --name $group -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $target.location -ne $location -or $target.properties.provisioningState -ne 'Succeeded') {
+    throw 'The resource group is not ready in West US 3. Do not deploy.'
+}
+az deployment group validate --resource-group $group --template-file infra/main.bicep --validation-level Provider
+if ($LASTEXITCODE -ne 0) { throw 'Foundation validation failed.' }
+az deployment group what-if --resource-group $group --template-file infra/main.bicep --validation-level Provider
 ```
 
 Run the next block only if validation succeeds and what-if shows the expected
-staging resources. Verify that the deployment succeeds and that the outputs
+resources. For an empty group, the preview should show only creates,
+including storage. The recreated group keeps the same resource ID, so
+the template derives the same storage account name. Use incremental mode.
+
+Verify that the deployment succeeds and that the outputs
 identify the new app and storage account before granting data access:
 
 ```powershell
 $outputs = az deployment group create --name daddyno-foundation --resource-group $group `
-    --template-file infra/main.bicep --query properties.outputs -o json | ConvertFrom-Json
+    --template-file infra/main.bicep --mode Incremental --query properties.outputs -o json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or -not $outputs.appPrincipalId.value -or -not $outputs.storageAccountName.value) {
     throw 'The staging foundation deployment did not return its expected outputs.'
 }
@@ -55,7 +72,7 @@ az deployment group create --name daddyno-data-access --resource-group $group `
     --template-file infra/access.bicep --parameters @access
 ```
 
-For the Razor deployment, create a `daddyno-staging` Azure Pipelines
-environment and an Azure Resource Manager service connection using workload
+For the Razor deployment, create a `daddyno` Azure Pipelines
+environment and a `sc-daddyno` Azure Resource Manager service connection using workload
 identity federation scoped to `rg-daddyno`. Authorize only the pipeline that
 deploys the app. The connection must not be able to grant Azure roles.

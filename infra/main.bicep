@@ -1,6 +1,6 @@
 targetScope = 'resourceGroup'
 
-param location string = resourceGroup().location
+param location string = 'westus3'
 
 var suffix = uniqueString(resourceGroup().id)
 var tags = {
@@ -9,7 +9,7 @@ var tags = {
 }
 
 resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
-  name: 'asp-daddyno-staging'
+  name: 'asp-daddyno'
   location: location
   kind: 'linux'
   tags: tags
@@ -23,7 +23,7 @@ resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
 }
 
 resource app 'Microsoft.Web/sites@2024-04-01' = {
-  name: 'app-daddyno-staging-${suffix}'
+  name: 'app-daddyno-${suffix}'
   location: location
   kind: 'app,linux'
   tags: tags
