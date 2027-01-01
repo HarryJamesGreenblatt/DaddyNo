@@ -14,6 +14,6 @@ internal sealed class EmptyVideoStorage : IPublishedVideoCatalog, IPublishedMedi
         Task.FromResult<VideoCatalogEntry?>(null);
 
     /// <inheritdoc />
-    public Task<Stream?> OpenReadAsync(string slug, CancellationToken cancellationToken) =>
+    public Task<Stream?> OpenReadAsync(string slug, PublishedAsset asset, CancellationToken cancellationToken) =>
         Task.FromResult<Stream?>(null);
 }

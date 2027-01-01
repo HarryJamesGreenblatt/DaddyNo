@@ -27,14 +27,14 @@ public sealed class WatchModel(PublishedVideoService videos) : PageModel
         return Video is null ? NotFound() : Page();
     }
 
-    /// <summary>Renders the same player and metadata for the homepage watch dialog.</summary>
+    /// <summary>Renders the homepage quick look without the full-film player.</summary>
     /// <param name="slug">The requested video slug.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The watch fragment or a not-found result.</returns>
     public async Task<IActionResult> OnGetPreviewAsync(string slug, CancellationToken cancellationToken)
     {
         var video = await videos.FindAsync(slug, cancellationToken);
-        return video is null ? NotFound() : Partial("_WatchContent", video);
+        return video is null ? NotFound() : Partial("_PreviewContent", video);
     }
 
     #endregion

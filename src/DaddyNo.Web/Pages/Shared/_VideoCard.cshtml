@@ -3,7 +3,7 @@
 <li data-kind="@VideoPresentation.Kind(Model.Kind)">
     <a class="card" asp-page="/Watch" asp-route-slug="@Model.Slug" data-watch>
         <span class="poster">
-            <partial name="_VideoArtwork" model="Model.Artwork" />
+            <partial name="_VideoArtwork" model="Model" />
             @if (Model.IsVertical)
             {
                 <span class="art-tag label">9:16</span>

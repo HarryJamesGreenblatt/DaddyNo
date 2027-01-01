@@ -1,0 +1,22 @@
+@model PublishedVideo
+
+<div data-preview-content>
+    <div class="stage">
+        <div class="screen @(Model.IsVertical ? "vertical" : "")">
+            <partial name="_VideoArtwork" model="Model" />
+            @if (Model.HasTeaser)
+            {
+                <video class="video-player preview-teaser" aria-label="Teaser for @Model.Title"
+                       src="@Url.RouteUrl(MediaEndpoints.TeaserRouteName, new { slug = Model.Slug })"
+                       poster="@(Model.HasPoster ? Url.RouteUrl(MediaEndpoints.PosterRouteName, new { slug = Model.Slug }) : null)"
+                       controls muted playsinline preload="metadata"></video>
+            }
+        </div>
+    </div>
+    <div class="details">
+        <p class="label accent">@VideoPresentation.Summary(Model)</p>
+        <h2 id="watch-title">@Model.Title</h2>
+        <p>@Model.Description</p>
+        <a class="cta" asp-page="/Watch" asp-route-slug="@Model.Slug">Watch full film</a>
+    </div>
+</div>

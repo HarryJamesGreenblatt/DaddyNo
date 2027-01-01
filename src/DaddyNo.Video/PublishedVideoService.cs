@@ -58,14 +58,25 @@ public sealed partial class PublishedVideoService
             : null;
     }
 
-    /// <summary>Opens the web copy only if its catalog entry is public.</summary>
+    /// <summary>Opens an asset only if its catalog entry and that asset are public.</summary>
     /// <param name="slug">The requested video slug.</param>
+    /// <param name="asset">The requested film, poster, or teaser.</param>
     /// <param name="cancellationToken">Cancels the catalog or media read.</param>
     /// <returns>A seekable stream owned by the caller, or null if the video is not available.</returns>
-    public async Task<Stream?> OpenMediaAsync(string slug, CancellationToken cancellationToken)
+    public async Task<Stream?> OpenMediaAsync(string slug, PublishedAsset asset, CancellationToken cancellationToken)
     {
         var video = await FindAsync(slug, cancellationToken);
-        return video is null ? null : await _media.OpenReadAsync(video.Slug, cancellationToken);
+        if (video is null)
+            return null;
+
+        var available = asset switch
+        {
+            PublishedAsset.Film => true,
+            PublishedAsset.Poster => video.HasPoster,
+            PublishedAsset.Teaser => video.HasTeaser,
+            _ => false
+        };
+        return available ? await _media.OpenReadAsync(video.Slug, asset, cancellationToken) : null;
     }
 
     /// <summary>Checks whether an entry belongs in the public catalog.</summary>

@@ -28,7 +28,6 @@ function wireViewer() {
     if (typeof viewer?.showModal !== 'function') return;
 
     const content = viewer.querySelector('[data-viewer-content]');
-    const fullWatch = viewer.querySelector('[data-full-watch]');
     let opener;
     let pending;
 
@@ -49,12 +48,11 @@ function wireViewer() {
             const response = await fetch(url, { signal: request.signal });
             if (!response.ok) throw new Error('Preview is unavailable.');
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-            const fragment = page.querySelector('[data-watch-content]');
+            const fragment = page.querySelector('[data-preview-content]');
             if (request.signal.aborted) return;
             if (!fragment) throw new Error('Preview content is missing.');
 
             content.replaceChildren(fragment);
-            fullWatch.href = link.href;
             opener = link;
             viewer.showModal();
             viewer.scrollTop = 0;
@@ -67,12 +65,22 @@ function wireViewer() {
         const video = content.querySelector('video');
         if (video) {
             video.pause();
-            video.querySelector('source')?.remove();
+            video.removeAttribute('src');
             video.load();
         }
         content.replaceChildren();
         opener?.focus();
     });
+}
+
+function wireArtworkFallback() {
+    document.addEventListener('error', event => {
+        if (event.target.matches?.('.poster-image, .preview-teaser')) event.target.hidden = true;
+    }, true);
+
+    for (const image of document.querySelectorAll('.poster-image')) {
+        if (image.complete && image.naturalWidth === 0) image.hidden = true;
+    }
 }
 
 function wireNeon() {
@@ -121,4 +129,5 @@ function wireNeon() {
 
 wireFilters();
 wireViewer();
+wireArtworkFallback();
 wireNeon();

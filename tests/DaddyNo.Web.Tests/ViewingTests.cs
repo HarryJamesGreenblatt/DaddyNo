@@ -60,15 +60,32 @@ public sealed class ViewingTests(ViewingTests.SeededSite site) : IClassFixture<V
     }
 
     [Fact]
-    public async Task WatchPreview_ReturnsTheSharedPortraitPlayerWithoutPageChrome()
+    public async Task WatchPreview_ReturnsOnlyTheOptionalTeaserAndAFullFilmLink()
     {
         using var client = site.CreateClient();
         var fragment = await client.GetStringAsync("/watch/second-spot?handler=Preview");
 
-        Assert.Contains("data-watch-content", fragment);
+        Assert.Contains("data-preview-content", fragment);
         Assert.Contains("class=\"screen vertical\"", fragment);
-        Assert.Contains("src=\"/media/second-spot\" type=\"video/mp4\"", fragment);
+        Assert.Contains("src=\"/media/second-spot/teaser\"", fragment);
+        Assert.Contains("src=\"/media/second-spot/poster\"", fragment);
+        Assert.Contains("href=\"/watch/second-spot\">Watch full film</a>", fragment);
+        Assert.DoesNotContain("src=\"/media/second-spot\"", fragment);
         Assert.DoesNotContain("<html", fragment);
+    }
+
+    [Fact]
+    public async Task WatchPreview_ShowsIllustrationAndSynopsisWithoutAnAvailableTeaser()
+    {
+        using var client = site.CreateClient();
+        var fragment = await client.GetStringAsync("/watch/the-uninvited-guests?handler=Preview");
+
+        Assert.Contains("href=\"#art-delivery\"", fragment);
+        Assert.Contains("A short film.", fragment);
+        Assert.Contains("Watch full film", fragment);
+        Assert.DoesNotContain("<video", fragment);
+        using var missingTeaser = await client.GetAsync("/media/the-uninvited-guests/teaser");
+        Assert.Equal(HttpStatusCode.NotFound, missingTeaser.StatusCode);
     }
 
     [Theory]
@@ -81,10 +98,14 @@ public sealed class ViewingTests(ViewingTests.SeededSite site) : IClassFixture<V
         using var watch = await client.GetAsync($"/watch/{slug}");
         using var preview = await client.GetAsync($"/watch/{slug}?handler=Preview");
         using var media = await client.GetAsync($"/media/{slug}");
+        using var poster = await client.GetAsync($"/media/{slug}/poster");
+        using var teaser = await client.GetAsync($"/media/{slug}/teaser");
 
         Assert.Equal(HttpStatusCode.NotFound, watch.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, preview.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, media.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, poster.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, teaser.StatusCode);
     }
 
     [Fact]
@@ -111,6 +132,22 @@ public sealed class ViewingTests(ViewingTests.SeededSite site) : IClassFixture<V
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Media_ServesDistinctPosterAndTeaserAssets()
+    {
+        using var client = site.CreateClient();
+        using var poster = await client.GetAsync("/media/second-spot/poster");
+        poster.EnsureSuccessStatusCode();
+        Assert.Equal("image/jpeg", poster.Content.Headers.ContentType?.MediaType);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/media/second-spot/teaser");
+        request.Headers.Range = new RangeHeaderValue(0, 1);
+        using var teaser = await client.SendAsync(request);
+        var data = await teaser.Content.ReadAsByteArrayAsync();
+        Assert.Equal(HttpStatusCode.PartialContent, teaser.StatusCode);
+        Assert.Equal<byte>([91, 92], data);
+    }
+
     public sealed class SeededSite : WebApplicationFactory<IndexModel>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder) =>
@@ -127,8 +164,9 @@ public sealed class ViewingTests(ViewingTests.SeededSite site) : IClassFixture<V
     {
         private readonly IReadOnlyList<VideoCatalogEntry> _entries =
         [
-            new(new("second-spot", "Second Spot", "") { Kind = "experiment", IsVertical = true }, true, 10),
-            new(new("private-draft", "Private Draft", ""), false, 0),
+            new(new("second-spot", "Second Spot", "")
+                { Kind = "experiment", IsVertical = true, HasPoster = true, HasTeaser = true }, true, 10),
+            new(new("private-draft", "Private Draft", "") { HasPoster = true, HasTeaser = true }, false, 0),
             new(new("the-uninvited-guests", "The Uninvited Guests", "A short film.")
                 { Kind = "sketch", DurationSeconds = 30, Artwork = "delivery", IsFeatured = true }, true, 20),
             new(new("missing-copy", "Missing Copy", ""), true, 30)
@@ -143,7 +181,12 @@ public sealed class ViewingTests(ViewingTests.SeededSite site) : IClassFixture<V
 
     private sealed class MediaFixture : IPublishedMediaStore
     {
-        public Task<Stream?> OpenReadAsync(string slug, CancellationToken cancellationToken) =>
-            Task.FromResult<Stream?>(slug == "missing-copy" ? null : new MemoryStream([10, 20, 30, 40, 50, 60, 70]));
+        public Task<Stream?> OpenReadAsync(string slug, PublishedAsset asset, CancellationToken cancellationToken) =>
+            Task.FromResult<Stream?>(slug == "missing-copy" ? null : new MemoryStream(asset switch
+            {
+                PublishedAsset.Poster => [255, 216, 255, 217],
+                PublishedAsset.Teaser => [91, 92, 93],
+                _ => [10, 20, 30, 40, 50, 60, 70]
+            }));
     }
 }

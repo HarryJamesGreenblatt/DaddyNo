@@ -23,4 +23,10 @@ public sealed record PublishedVideo(string Slug, string Title, string Descriptio
 
     /// <summary>Gets optional editorial copy for the featured artwork.</summary>
     public string? FrameNote { get; init; }
+
+    /// <summary>Gets whether the catalog advertises a published poster.</summary>
+    public bool HasPoster { get; init; }
+
+    /// <summary>Gets whether the catalog advertises a published teaser.</summary>
+    public bool HasTeaser { get; init; }
 }

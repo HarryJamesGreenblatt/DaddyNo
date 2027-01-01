@@ -1,6 +1,6 @@
 @model PublishedVideo
 
-<div data-watch-content>
+<div>
     <div class="stage">
         <div class="screen @(Model.IsVertical ? "vertical" : "")">
             <partial name="_VideoPlayer" model="Model" />
@@ -8,14 +8,7 @@
     </div>
     <div class="details">
         <p class="label accent">@VideoPresentation.Summary(Model)</p>
-        @if (ViewData["FullWatchPage"] is true)
-        {
-            <h1 id="watch-title">@Model.Title</h1>
-        }
-        else
-        {
-            <h2 id="watch-title">@Model.Title</h2>
-        }
+        <h1 id="watch-title">@Model.Title</h1>
         <p>@Model.Description</p>
     </div>
 </div>

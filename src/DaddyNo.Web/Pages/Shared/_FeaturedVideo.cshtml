@@ -10,7 +10,7 @@
             <p class="premise">@video.Description</p>
             <a class="cta" asp-page="/Watch" asp-route-slug="@video.Slug" data-watch>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5 14 8 4 14.5z"/></svg>
-                Watch the spot
+                Preview the spot
             </a>
         }
         else
@@ -21,7 +21,7 @@
         }
     </div>
     <div class="hero-frame" aria-hidden="true">
-        <partial name="_VideoArtwork" model="Model?.Artwork" />
+        <partial name="_VideoArtwork" model="Model" />
         @if (!string.IsNullOrWhiteSpace(Model?.FrameNote))
         {
             <span class="frame-note label">@Model.FrameNote</span>

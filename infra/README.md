@@ -102,7 +102,27 @@ if ($LASTEXITCODE -ne 0 -or -not $foundation.storageAccountName.value -or -not $
 $account = $foundation.storageAccountName.value
 $slug = 'the-uninvited-guests'
 $webCopy = 'C:\path\to\approved-web-copy.mp4'
+```
 
+From the repository root, run the separate preview worker with `ffmpeg` (with
+`libx264`) and `ffprobe` on `PATH`. Use a private folder for this specific
+export; placing an approved `poster.jpg` or `teaser.mp4` there first overrides
+generation for that asset. Use a fresh folder if the source cut changes.
+
+```powershell
+$previewDrafts = 'C:\path\to\private-drafts\the-uninvited-guests-v1'
+dotnet run --project .\src\DaddyNo.Media.Worker --configuration Release -- $webCopy $previewDrafts
+if ($LASTEXITCODE -ne 0) { throw 'Preview generation failed; review the error before publishing.' }
+```
+
+Review the draft assets before running the publish block. The worker only
+writes files locally; it does not upload or publish anything. It generates a
+JPEG from the early part of the film and a silent MP4 excerpt up to five seconds,
+unless the source is under six seconds. Omit any asset you don't want published.
+The modal falls back to artwork and synopsis without a teaser. Full playback
+stays on `/watch/{slug}`.
+
+```powershell
 az storage blob upload --auth-mode login --account-name $account --container-name published `
     --name "$slug.mp4" --file $webCopy --content-type video/mp4 --overwrite false
 if ($LASTEXITCODE -ne 0) { throw 'Upload failed; do not publish the catalog entry.' }
@@ -112,6 +132,21 @@ $entry = @('PartitionKey=videos', "RowKey=$slug", 'Title=The Uninvited Guests',
     'Kind=sketch', 'DurationSeconds=30', 'DurationSeconds@odata.type=Edm.Int32',
     'IsFeatured=true', 'IsFeatured@odata.type=Edm.Boolean',
     'SortOrder=10', 'SortOrder@odata.type=Edm.Int32')
+
+$previews = @(
+    @{ File = 'poster.jpg'; Suffix = 'poster.jpg'; Type = 'image/jpeg'; Field = 'HasPoster' },
+    @{ File = 'teaser.mp4'; Suffix = 'teaser.mp4'; Type = 'video/mp4'; Field = 'HasTeaser' }
+)
+foreach ($preview in $previews) {
+    $file = Get-Item -LiteralPath (Join-Path $previewDrafts $preview.File) -ErrorAction SilentlyContinue
+    if ($null -eq $file) { continue }
+    if ($file.Length -le 0) { throw "Empty preview file: $($preview.File)" }
+    az storage blob upload --auth-mode login --account-name $account --container-name published `
+        --name "$slug.$($preview.Suffix)" --file $file.FullName --content-type $preview.Type --overwrite false
+    if ($LASTEXITCODE -ne 0) { throw 'Preview upload failed; do not publish the catalog entry.' }
+    $entry += @("$($preview.Field)=true", "$($preview.Field)@odata.type=Edm.Boolean")
+}
+
 az storage entity insert --auth-mode login --account-name $account --table-name VideoCatalog `
     --if-exists fail --entity @entry
 if ($LASTEXITCODE -ne 0) { throw 'Catalog insert failed.' }
@@ -125,7 +160,9 @@ for the channel's default illustration. The first featured entry wins, or the
 channel uses the first lineup entry if none is marked. The lineup is sorted by
 `SortOrder` ascending, then by slug. A slug is at most 80 characters and consists
 of lowercase ASCII letters and digits separated by single hyphens. The public
-media endpoint resolves `<slug>.mp4` only from `published`. Setting a catalog
+media endpoint resolves `<slug>.mp4` only from `published`. Its optional
+`/poster` and `/teaser` routes resolve the companion blobs only when the
+matching Boolean catalog flags are set. Setting a catalog
 entry's Boolean `IsPublished` to `false` removes it from the lineup and blocks
 new watch and media requests without deleting the file.
 

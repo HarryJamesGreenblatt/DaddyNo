@@ -19,9 +19,16 @@ internal sealed class AzureBlobPublishedMediaStore(BlobServiceClient service) : 
     #region Methods
 
     /// <inheritdoc />
-    public async Task<Stream?> OpenReadAsync(string slug, CancellationToken cancellationToken)
+    public async Task<Stream?> OpenReadAsync(string slug, PublishedAsset asset, CancellationToken cancellationToken)
     {
-        var blob = _published.GetBlobClient($"{slug}.mp4");
+        var suffix = asset switch
+        {
+            PublishedAsset.Film => ".mp4",
+            PublishedAsset.Poster => ".poster.jpg",
+            PublishedAsset.Teaser => ".teaser.mp4",
+            _ => throw new ArgumentOutOfRangeException(nameof(asset))
+        };
+        var blob = _published.GetBlobClient(slug + suffix);
         try
         {
             return await blob.OpenReadAsync(new BlobOpenReadOptions(allowModifications: false), cancellationToken);

@@ -43,7 +43,9 @@ internal sealed class AzureTableVideoCatalog(TableClient table) : IPublishedVide
             IsVertical = row.GetBoolean("IsVertical") == true,
             IsFeatured = row.GetBoolean("IsFeatured") == true,
             Artwork = row.GetString("Artwork"),
-            FrameNote = row.GetString("FrameNote")
+            FrameNote = row.GetString("FrameNote"),
+            HasPoster = row.GetBoolean("HasPoster") == true,
+            HasTeaser = row.GetBoolean("HasTeaser") == true
         },
         row.GetBoolean("IsPublished") == true,
         row.GetInt32("SortOrder") ?? int.MaxValue);
