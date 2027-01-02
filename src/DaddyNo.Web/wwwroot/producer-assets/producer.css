@@ -42,7 +42,9 @@ h3 { font-size: 1rem; }
 .page-heading .eyebrow { margin-bottom: .45rem; }
 .lede, .section-note, .back-link, .detail-panel p:not(.eyebrow) { color: var(--muted); }
 .lede { margin-top: .6rem; }
-.back-link { display: inline-block; margin-bottom: 1rem; font-size: .9rem; }
+.back-link { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: 1rem; font-size: .9rem; text-decoration: none; }
+.back-link svg { flex: none; }
+.back-link span { text-decoration: underline; }
 .back-link:hover { color: var(--accent); }
 .button { min-height: 2.65rem; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .55rem 1rem; border: 1px solid var(--edge); border-radius: .55rem; background: var(--surface); color: var(--text); font-weight: 700; text-decoration: none; cursor: pointer; }
 .button:hover { border-color: var(--accent); }

@@ -2,7 +2,10 @@
 @model EditModel
 @{ ViewData["Title"] = "Edit draft details"; }
 
-<a class="back-link" asp-page="./Review" asp-route-slug="@Model.Project.Slug">&larr; Review project</a>
+<a class="back-link" asp-page="./Review" asp-route-slug="@Model.Project.Slug">
+    <partial name="_BackArrow" />
+    <span>Review project</span>
+</a>
 <div class="page-heading">
     <div>
         <p class="eyebrow">Private draft</p>

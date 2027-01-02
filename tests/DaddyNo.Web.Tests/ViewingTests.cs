@@ -49,6 +49,18 @@ public sealed class ViewingTests(ViewingTests.SeededSite site) : IClassFixture<V
     }
 
     [Fact]
+    public async Task Index_ShowsTheSimplifiedCategoryFiltersInOrder()
+    {
+        using var client = site.CreateClient();
+        var page = await client.GetStringAsync("/");
+
+        var filters = Regex.Matches(page, """data-filter="([^"]+)"[^>]*>([^<]+)</button>""")
+            .Select(match => (match.Groups[1].Value, match.Groups[2].Value));
+        Assert.Equal([("all", "All"), ("short", "Film"), ("show", "Show"), ("sketch", "Sketch"),
+            ("commercial", "Commercial"), ("experiment", "Experiment"), ("instructional", "Instructional")], filters);
+    }
+
+    [Fact]
     public async Task Watch_RendersTheNativePlayerWithASameSiteSource()
     {
         using var client = site.CreateClient();

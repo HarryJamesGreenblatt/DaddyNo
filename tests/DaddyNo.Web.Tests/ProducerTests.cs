@@ -51,7 +51,7 @@ public sealed class ProducerTests
         Assert.Equal(HttpStatusCode.Forbidden, (await reader.GetAsync("/projects")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await reader.PostAsync(Review + "?handler=Publish", null)).StatusCode);
         Assert.Contains("Daddy No! Producer", await producer.GetStringAsync("/projects"));
-        Assert.Contains("Fake Commercial", await producer.GetStringAsync(New));
+        Assert.Contains("value=\"commercial\">Commercial</option>", await producer.GetStringAsync(New));
     }
 
     [Fact]
@@ -165,6 +165,8 @@ public sealed class ProducerTests
         Assert.Contains("Private draft", review);
         Assert.Contains("New synopsis from the producer.", review);
         Assert.Contains("handler=Teaser", review);
+        Assert.Contains("<h2 id=\"media-title\">Content</h2>", review);
+        Assert.Contains("class=\"back-link\" href=\"/projects\"", review);
         Assert.Contains("data-preview=\"full-preview\" aria-controls=\"full-preview\" aria-pressed=\"true\">Full</button>", review);
         Assert.Contains("data-preview=\"quick-preview\" aria-controls=\"quick-preview\" aria-pressed=\"false\">Preview</button>", review);
         Assert.Contains("<h3 id=\"full-film-title\">Full</h3>", review);
@@ -287,7 +289,7 @@ public sealed class ProducerTests
         var review = await producer.GetStringAsync(Review);
         Assert.Contains("Updated Feature", review);
         Assert.Contains("An edited synopsis.", review);
-        Assert.Contains("Short Film", review);
+        Assert.Contains("<dd>Film</dd>", review);
         Assert.DoesNotContain("Stale Title", review);
         Assert.Equal(Film, await producer.GetByteArrayAsync(Review + "?handler=Film"));
         Assert.Equal(HttpStatusCode.NotFound, (await viewer.GetAsync("/watch/fresh-spot")).StatusCode);
@@ -296,7 +298,27 @@ public sealed class ProducerTests
         Assert.Equal(HttpStatusCode.NotFound, (await producer.GetAsync(edit)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SaveAsync("Public mutation")).StatusCode);
         Assert.Contains("Updated Feature", await viewer.GetStringAsync("/watch/fresh-spot"));
+        Assert.Contains("data-kind=\"short\"", await viewer.GetStringAsync("/"));
         Assert.Equal(Film, await viewer.GetByteArrayAsync("/media/fresh-spot"));
+    }
+
+    [Theory]
+    [InlineData("show", "Show")]
+    [InlineData("instructional", "Instructional")]
+    public async Task Upload_AcceptsNewCategoriesAndKeepsThemSelectedInEdit(string key, string label)
+    {
+        using var site = new PortalSite();
+        using var producer = Client(site, "producer.daddyno.fun", "Producer");
+        var page = await producer.GetStringAsync(New);
+        Assert.Contains($"value=\"{key}\">{label}</option>", page);
+
+        using var upload = Upload(await TokenAsync(producer, New), key, Film);
+        using var saved = await producer.PostAsync(New, upload);
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.Contains($"<dd>{label}</dd>", await producer.GetStringAsync(Review));
+
+        var edit = await producer.GetStringAsync(Review + "/edit");
+        Assert.Matches($"""<option\b(?=[^>]*\bvalue="{key}")(?=[^>]*\bselected\b)[^>]*>{label}</option>""", edit);
     }
 
     [Fact]

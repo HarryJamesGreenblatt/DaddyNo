@@ -9,7 +9,7 @@
                 <button type="button" data-filter="all" aria-pressed="true">All</button>
                 @foreach (var category in VideoCategories.All)
                 {
-                    <button type="button" data-filter="@category.Key" aria-pressed="false">@category.FilterLabel</button>
+                    <button type="button" data-filter="@category.Key" aria-pressed="false">@category.Label</button>
                 }
             </div>
         }

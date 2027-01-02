@@ -2,7 +2,10 @@
 @model NewModel
 @{ ViewData["Title"] = "New project"; }
 
-<a class="back-link" asp-page="./Index">&larr; Projects</a>
+<a class="back-link" asp-page="./Index">
+    <partial name="_BackArrow" />
+    <span>Projects</span>
+</a>
 <div class="page-heading">
     <div>
         <p class="eyebrow">Create a draft</p>

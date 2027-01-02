@@ -4,7 +4,10 @@
     ViewData["Title"] = "Review project";
 }
 
-<a class="back-link" asp-page="./Index">&larr; All projects</a>
+<a class="back-link" asp-page="./Index">
+    <partial name="_BackArrow" />
+    <span>All projects</span>
+</a>
 <div class="page-heading">
     <div>
         <p class="eyebrow">Project review</p>
