@@ -188,10 +188,11 @@ and `producer.daddyno.fun` to the existing App Service, each with its own DNS
 validation and TLS binding. Use the App Service custom-domain instructions for
 the CNAME and ownership verification TXT record for the producer subdomain.
 The public site and its `/watch/{slug}` and `/media/{slug}` routes remain
-anonymous. The producer hostname serves `/projects`, `/projects/new` and
-`/projects/{slug}/review`; private drafts also have a details editor at
-`/projects/{slug}/edit`. These pages and their handlers aren't served on the
-public or default App Service host. Editing changes the title, synopsis,
+anonymous. The producer hostname serves `/projects`, the upload form at
+`/projects/new/upload`, and individual projects at `/projects/{slug}`. Old
+`/projects/{slug}/review` bookmarks redirect to the project page. Private
+drafts have a details editor at `/projects/{slug}/edit`. These pages and their
+handlers aren't served on the public or default App Service host. Editing changes the title, synopsis,
 category, and featured setting without replacing the media or watch slug.
 
 1. Create a single-tenant Entra web app registration with the redirect URI

@@ -23,8 +23,14 @@ public sealed class ReviewModel(IProducerProjects projects, ILogger<ReviewModel>
     public async Task<IActionResult> OnGetAsync(string slug, bool confirmDelete, CancellationToken cancellationToken)
     {
         var project = await projects.FindAsync(slug, cancellationToken);
+        var legacy = RouteData.Values.ContainsKey("legacy");
+        if (project is null && !legacy && string.Equals(slug, "new", StringComparison.OrdinalIgnoreCase))
+            return RedirectToPage("./New");
         if (project is null)
             return NotFound();
+
+        if (legacy)
+            return RedirectToPagePermanent("./Review", new { slug, confirmDelete = confirmDelete ? true : (bool?)null });
 
         Project = project;
         ShowDeleteConfirmation = confirmDelete;

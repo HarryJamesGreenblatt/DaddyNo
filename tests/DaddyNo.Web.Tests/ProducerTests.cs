@@ -26,7 +26,8 @@ namespace DaddyNo.Web.Tests;
 
 public sealed class ProducerTests
 {
-    private const string Review = "/projects/fresh-spot/review";
+    private const string New = "/projects/new/upload";
+    private const string Review = "/projects/fresh-spot";
     private static readonly byte[] Film = [0, 0, 0, 20, 102, 116, 121, 112, 105, 115, 111, 109, 1, 2];
     private static readonly byte[] Teaser = [0, 0, 0, 20, 102, 116, 121, 112, 105, 115, 111, 109, 3, 4];
     private static readonly byte[] Poster = [255, 216, 255, 217];
@@ -46,11 +47,41 @@ public sealed class ProducerTests
         Assert.Equal(HttpStatusCode.NotFound, (await publicSite.GetAsync("/signin-producer")).StatusCode);
         Assert.Equal("/projects", (await producer.GetAsync("/")).Headers.Location?.OriginalString);
         Assert.Equal(HttpStatusCode.NotFound, (await producer.GetAsync("/watch/fresh-spot")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/projects/new")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(New)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await reader.GetAsync("/projects")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await reader.PostAsync(Review + "?handler=Publish", null)).StatusCode);
         Assert.Contains("Daddy No! Producer", await producer.GetStringAsync("/projects"));
-        Assert.Contains("Fake Commercial", await producer.GetStringAsync("/projects/new"));
+        Assert.Contains("Fake Commercial", await producer.GetStringAsync(New));
+    }
+
+    [Fact]
+    public async Task ProjectUrls_PreserveBookmarksAndAllowAProjectNamedNew()
+    {
+        using var site = new PortalSite();
+        using var producer = Client(site, "producer.daddyno.fun", "Producer");
+        using var viewer = Client(site, "daddyno.fun");
+        using var guest = Client(site, "producer.daddyno.fun", "Reader");
+        const string project = "/projects/new";
+        const string oldReview = project + "/review";
+
+        using var oldUploadLink = await producer.GetAsync(project);
+        Assert.Equal(HttpStatusCode.Redirect, oldUploadLink.StatusCode);
+        Assert.Equal(New, oldUploadLink.Headers.Location?.OriginalString);
+        using var upload = Upload(await TokenAsync(producer, New), "commercial", Film, Poster, Teaser, slug: "new");
+        using var saved = await producer.PostAsync(New, upload);
+        Assert.Equal(project, saved.Headers.Location?.OriginalString);
+
+        using var bookmark = await producer.GetAsync(oldReview + "?confirmDelete=true");
+        Assert.Equal(HttpStatusCode.MovedPermanently, bookmark.StatusCode);
+        Assert.Equal(project + "?confirmDelete=True", bookmark.Headers.Location?.OriginalString);
+        Assert.Equal(Film, await producer.GetByteArrayAsync(oldReview + "?handler=Film"));
+        Assert.Contains($"href=\"{project}\"", await producer.GetStringAsync("/projects"));
+        var review = await producer.GetStringAsync(project);
+        Assert.Contains($"src=\"{project}?handler=Film\"", review);
+        Assert.Contains($"action=\"{project}?handler=Publish\"", review);
+        Assert.Contains($"href=\"{project}/edit\"", review);
+        Assert.Equal(HttpStatusCode.NotFound, (await viewer.GetAsync(oldReview)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await guest.GetAsync(oldReview)).StatusCode);
     }
 
     [Fact]
@@ -124,9 +155,9 @@ public sealed class ProducerTests
         using var site = new PortalSite();
         using var producer = Client(site, "producer.daddyno.fun", "Producer");
         using var publicSite = Client(site, "daddyno.fun");
-        var token = await TokenAsync(producer, "/projects/new");
+        var token = await TokenAsync(producer, New);
         using var upload = Upload(token, "commercial", Film);
-        using var saved = await producer.PostAsync("/projects/new", upload);
+        using var saved = await producer.PostAsync(New, upload);
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         Assert.Equal(Review, saved.Headers.Location?.OriginalString);
 
@@ -168,8 +199,8 @@ public sealed class ProducerTests
         Assert.Equal(new byte[] { 1, 2 }, await playback.Content.ReadAsByteArrayAsync());
         Assert.Contains("Published", await producer.GetStringAsync("/projects"));
 
-        using var duplicate = Upload(await TokenAsync(producer, "/projects/new"), "commercial", Teaser);
-        var duplicateResult = await producer.PostAsync("/projects/new", duplicate);
+        using var duplicate = Upload(await TokenAsync(producer, New), "commercial", Teaser);
+        var duplicateResult = await producer.PostAsync(New, duplicate);
         Assert.Contains("already in use", await duplicateResult.Content.ReadAsStringAsync());
         Assert.Equal(Film, await publicSite.GetByteArrayAsync("/media/fresh-spot"));
     }
@@ -180,8 +211,8 @@ public sealed class ProducerTests
         using var site = new PortalSite();
         using var producer = Client(site, "producer.daddyno.fun", "Producer");
         using var viewer = Client(site, "daddyno.fun");
-        using var upload = Upload(await TokenAsync(producer, "/projects/new"), "commercial", Film);
-        Assert.Equal(HttpStatusCode.Redirect, (await producer.PostAsync("/projects/new", upload)).StatusCode);
+        using var upload = Upload(await TokenAsync(producer, New), "commercial", Film);
+        Assert.Equal(HttpStatusCode.Redirect, (await producer.PostAsync(New, upload)).StatusCode);
         var obsolete = await RevisionAsync(producer);
         Assert.Equal(HttpStatusCode.Redirect, (await ProjectActionAsync(producer, "Publish")).StatusCode);
         Assert.Contains("On the channel", await producer.GetStringAsync(Review));
@@ -209,8 +240,8 @@ public sealed class ProducerTests
         Assert.Equal(HttpStatusCode.NotFound, (await producer.GetAsync(Review + "?handler=Film")).StatusCode);
         Assert.Contains("No projects yet.", await producer.GetStringAsync("/projects"));
 
-        using var second = Upload(await TokenAsync(producer, "/projects/new"), "commercial", Film);
-        Assert.Equal(HttpStatusCode.Redirect, (await producer.PostAsync("/projects/new", second)).StatusCode);
+        using var second = Upload(await TokenAsync(producer, New), "commercial", Film);
+        Assert.Equal(HttpStatusCode.Redirect, (await producer.PostAsync(New, second)).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await ProjectActionAsync(producer, "Delete", confirm: true)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await producer.GetAsync(Review)).StatusCode);
     }
@@ -222,8 +253,8 @@ public sealed class ProducerTests
         using var site = new PortalSite();
         using var producer = Client(site, "producer.daddyno.fun", "Producer");
         using var viewer = Client(site, "daddyno.fun");
-        using var upload = Upload(await TokenAsync(producer, "/projects/new"), "commercial", Film);
-        Assert.Equal(HttpStatusCode.Redirect, (await producer.PostAsync("/projects/new", upload)).StatusCode);
+        using var upload = Upload(await TokenAsync(producer, New), "commercial", Film);
+        Assert.Equal(HttpStatusCode.Redirect, (await producer.PostAsync(New, upload)).StatusCode);
         Assert.Contains($"href=\"{edit}\"", await producer.GetStringAsync(Review));
         Assert.Equal(HttpStatusCode.NotFound, (await viewer.GetAsync(edit)).StatusCode);
         var editPage = await producer.GetStringAsync(edit);
@@ -271,8 +302,8 @@ public sealed class ProducerTests
     {
         using var site = new PortalSite();
         using var producer = Client(site, "producer.daddyno.fun", "Producer");
-        using var form = Upload(await TokenAsync(producer, "/projects/new"), "unknown", new byte[16]);
-        using var response = await producer.PostAsync("/projects/new", form);
+        using var form = Upload(await TokenAsync(producer, New), "unknown", new byte[16]);
+        using var response = await producer.PostAsync(New, form);
         var page = await response.Content.ReadAsStringAsync();
         Assert.Contains("Choose one of the listed categories.", page);
         Assert.Contains("Upload a valid MP4", page);
@@ -288,9 +319,9 @@ public sealed class ProducerTests
             using var site = new PortalSite();
             using var producer = Client(site, "producer.daddyno.fun", "Producer");
             using var viewer = Client(site, "daddyno.fun");
-            using var form = Upload(await TokenAsync(producer, "/projects/new"), "commercial", clip,
+            using var form = Upload(await TokenAsync(producer, New), "commercial", clip,
                 suppliedPoster ? Poster : null, teaser: null);
-            Assert.Equal(HttpStatusCode.Redirect, (await producer.PostAsync("/projects/new", form)).StatusCode);
+            Assert.Equal(HttpStatusCode.Redirect, (await producer.PostAsync(New, form)).StatusCode);
 
             using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(25));
             while ((await producer.GetStringAsync(Review + "?handler=PreviewStatus", wait.Token)).Contains("\"pending\":true"))
@@ -386,13 +417,14 @@ public sealed class ProducerTests
     private static MultipartFormDataContent Upload(string token, string category, byte[] film) =>
         Upload(token, category, film, Poster, Teaser);
 
-    private static MultipartFormDataContent Upload(string token, string category, byte[] film, byte[]? poster, byte[]? teaser)
+    private static MultipartFormDataContent Upload(string token, string category, byte[] film, byte[]? poster, byte[]? teaser,
+        string slug = "fresh-spot")
     {
         var form = new MultipartFormDataContent
         {
             { new StringContent(token), "__RequestVerificationToken" },
             { new StringContent("Fresh Spot"), "Input.Title" },
-            { new StringContent("fresh-spot"), "Input.Slug" },
+            { new StringContent(slug), "Input.Slug" },
             { new StringContent("New synopsis from the producer."), "Input.Synopsis" },
             { new StringContent(category), "Input.Category" },
             { new StringContent("true"), "Input.IsFeatured" },
