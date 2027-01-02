@@ -1,10 +1,15 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var producerHost = Configuration["Producer:Host"];
+}
+
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <title>@(ViewData["Title"] ?? "Daddy No! | Fake commercials. Odd little films.")</title>
+    <title>@(ViewData["Title"] ?? "Daddy No!")</title>
     <link rel="icon" type="image/png" href="~/images/daddyno-badge.png" asp-append-version="true">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
     <link rel="stylesheet" href="~/brand-assets/brand.css" asp-append-version="true">
@@ -20,7 +25,10 @@
         </a>
         <nav aria-label="Main">
             <a asp-page="/Index" asp-fragment="work">Watch</a>
-            <a asp-page="/Index" asp-fragment="studio">The studio</a>
+            @if (!string.IsNullOrWhiteSpace(producerHost))
+            {
+                <a asp-area="Producer" asp-page="/Projects/Index" asp-protocol="https" asp-host="@producerHost">Produce</a>
+            }
         </nav>
     </header>
     @RenderBody()

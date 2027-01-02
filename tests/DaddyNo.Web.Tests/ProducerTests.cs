@@ -41,7 +41,8 @@ public sealed class ProducerTests
         using var reader = Client(site, "producer.daddyno.fun", "Reader");
         using var producer = Client(site, "producer.daddyno.fun", "Producer");
 
-        Assert.Equal(HttpStatusCode.OK, (await publicSite.GetAsync("/")).StatusCode);
+        var homepage = await publicSite.GetStringAsync("/");
+        Assert.Contains("href=\"https://producer.daddyno.fun/projects\">Produce</a>", homepage);
         Assert.Equal(HttpStatusCode.NotFound, (await publicSite.GetAsync("/projects")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await publicSite.GetAsync(Review + "?handler=Film")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await publicSite.GetAsync("/signin-producer")).StatusCode);

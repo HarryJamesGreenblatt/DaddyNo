@@ -42,10 +42,24 @@ public sealed class ViewingTests(ViewingTests.SeededSite site) : IClassFixture<V
         var earlierCard = page.IndexOf("href=\"/watch/second-spot\"", StringComparison.Ordinal);
         var featuredCard = page.LastIndexOf("href=\"/watch/the-uninvited-guests\"", StringComparison.Ordinal);
         Assert.True(featuredLink >= 0 && featuredLink < earlierCard && earlierCard < featuredCard);
+        Assert.Contains("href=\"/#work\">Watch</a>", page);
+        Assert.DoesNotContain(">Produce</a>", page);
+        Assert.Contains(">Featuring</p>", page);
         Assert.Contains("<h1 id=\"feature-title\">The Uninvited Guests</h1>", page);
         Assert.Contains("data-kind=\"sketch\"", page);
         Assert.Contains("href=\"#art-delivery\"", page);
         Assert.DoesNotContain("Private Draft", page);
+    }
+
+    [Fact]
+    public async Task Index_UsesAShortTabTitleAndKeepsTheOnPageTagline()
+    {
+        using var client = site.CreateClient();
+        var page = await client.GetStringAsync("/");
+
+        Assert.Contains("<title>Daddy No!</title>", page);
+        Assert.Contains("<span class=\"brand-line\">Fake commercials. Odd little films.</span>", page);
+        Assert.Contains("<h2 id=\"studio-title\">Fake commercials.<br>Odd little films.</h2>", page);
     }
 
     [Fact]
