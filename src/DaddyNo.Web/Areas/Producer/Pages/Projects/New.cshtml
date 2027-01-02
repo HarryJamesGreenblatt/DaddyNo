@@ -1,0 +1,75 @@
+@page "/projects/new"
+@model NewModel
+@{ ViewData["Title"] = "New project"; }
+
+<a class="back-link" asp-page="./Index">&larr; Projects</a>
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Create a draft</p>
+        <h1>New project</h1>
+        <p class="lede">Add a film and its lineup details. You'll review it privately before publishing.</p>
+    </div>
+</div>
+<form class="upload-form" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="All" role="alert"></div>
+    <partial name="_PrimaryUpload" for="Input" />
+
+    <section class="surface form-section" aria-labelledby="details-title">
+        <h2 id="details-title"><span class="step" aria-hidden="true">02</span> Project details</h2>
+        <div class="field">
+            <label asp-for="Input.Title">Title</label>
+            <input asp-for="Input.Title" required maxlength="120" data-slug-source />
+            <span asp-validation-for="Input.Title" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Input.Synopsis">Synopsis</label>
+            <textarea asp-for="Input.Synopsis" rows="4" required maxlength="2000" aria-describedby="synopsis-help"></textarea>
+            <small id="synopsis-help">This appears in Quick Look and on the watch page.</small>
+            <span asp-validation-for="Input.Synopsis" class="field-error"></span>
+        </div>
+        <div class="field-grid">
+            <div class="field">
+                <label asp-for="Input.Category">Category</label>
+                <select asp-for="Input.Category" required>
+                    <option value="">Choose a category</option>
+                    @foreach (var category in VideoCategories.All)
+                    {
+                        <option value="@category.Key">@category.Label</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.Category" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Input.Slug">Watch URL slug</label>
+                <div class="slug-field">
+                    <span aria-hidden="true">/watch/</span>
+                    <input asp-for="Input.Slug" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slug-help" data-slug-target />
+                </div>
+                <small id="slug-help">Lowercase letters, digits, and single hyphens. You can edit the suggested slug.</small>
+                <span asp-validation-for="Input.Slug" class="field-error"></span>
+            </div>
+        </div>
+        <label class="check-field"><input asp-for="Input.IsFeatured" /> Mark as eligible for the featured spot</label>
+    </section>
+
+    <section class="surface form-section" aria-labelledby="preview-title">
+        <h2 id="preview-title"><span class="step" aria-hidden="true">03</span> Optional previews</h2>
+        <p class="section-note">Supply a poster or teaser to customize Quick Look, or let the studio make them from your film.</p>
+        <div class="field-grid">
+            <div class="field">
+                <label asp-for="Input.Poster">Poster <small>(JPEG, up to 4 MiB)</small></label>
+                <input asp-for="Input.Poster" type="file" accept="image/jpeg,.jpg,.jpeg" />
+                <span asp-validation-for="Input.Poster" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Input.Teaser">Quick Look teaser <small>(MP4, up to 16 MiB)</small></label>
+                <input asp-for="Input.Teaser" type="file" accept="video/mp4,.mp4" />
+                <span asp-validation-for="Input.Teaser" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+    <div class="form-actions">
+        <p>Saving won't put the project on the public site.</p>
+        <button class="button button-primary" type="submit">Save private draft</button>
+    </div>
+</form>

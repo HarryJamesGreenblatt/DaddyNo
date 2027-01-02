@@ -16,7 +16,7 @@ Console.CancelKeyPress += (_, eventArgs) =>
 
 try
 {
-    var worker = new PreviewGenerationService(new FfmpegPreviewRenderer());
+    var worker = new PreviewGenerationService();
     await worker.GenerateMissingAsync(args[0], args[1], cancellation.Token);
     Console.WriteLine("Preview generation finished. Review any poster.jpg and teaser.mp4 in the output directory before publishing.");
     return 0;

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="dark" />
+    <title>@ViewData["Title"] | Daddy No! Producer</title>
+    <link rel="icon" type="image/png" href="~/images/daddyno-badge.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/producer-assets/producer.css" />
+    <link rel="stylesheet" href="~/brand-assets/brand.css" asp-append-version="true" />
+    <script src="~/brand-assets/brand.js" asp-append-version="true" type="module"></script>
+    <script src="~/producer-assets/producer.js" type="module"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="masthead">
+        <div class="masthead-inner">
+            <a class="brand" asp-page="/Projects/Index" aria-label="Daddy No! Producer studio home">
+                <partial name="~/Pages/Shared/_BrandIdentity.cshtml" model='("Producer studio")' />
+            </a>
+            <nav aria-label="Workspace">
+                <a asp-page="/Projects/Index" aria-current="@(ViewContext.RouteData.Values["page"] as string == "/Projects/Index" ? "page" : null)">Projects</a>
+            </nav>
+            <span class="workspace-label">Private workspace</span>
+        </div>
+    </header>
+    <main class="workspace" id="main">@RenderBody()</main>
+</body>
+</html>

@@ -23,7 +23,7 @@ steps:
       version: '10.0.x'
 
   - bash: dotnet test tests/DaddyNo.Web.Tests/DaddyNo.Web.Tests.csproj --configuration Release
-    displayName: Test the public viewing and playback routes
+    displayName: Test the public viewer and private producer routes
 
   - bash: |
       set -euo pipefail

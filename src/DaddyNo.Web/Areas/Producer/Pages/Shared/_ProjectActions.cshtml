@@ -1,0 +1,69 @@
+@model ReviewModel
+@{
+    var project = Model.Project;
+    var deleteLabel = project.IsPublished ? "Delete project" : "Delete draft";
+}
+
+<section class="surface detail-panel" aria-labelledby="project-actions">
+    <h2 class="eyebrow" id="project-actions">Actions</h2>
+    <div asp-validation-summary="All" role="alert"></div>
+    @if (!project.IsPublished)
+    {
+        @if (project.Previews == PreviewStatus.Pending)
+        {
+            <p data-preview-wait="@Url.Page("/Projects/Review", "PreviewStatus", new { slug = project.Slug })" role="status">Preparing missing previews. Refresh to review them before publishing.</p>
+        }
+        else if (project.Previews == PreviewStatus.Failed)
+        {
+            <p>Automatic previews couldn't be generated. Retry, or publish with the assets shown here.</p>
+        }
+    }
+    <div class="project-actions">
+        @if (project.IsPublished)
+        {
+            <form method="post" asp-page-handler="Unpublish">
+                <input type="hidden" name="Revision" value="@project.Revision" />
+                <button class="button" type="submit">Unpublish</button>
+            </form>
+        }
+        else if (project.Previews == PreviewStatus.Pending)
+        {
+            <a class="button" asp-page="/Projects/Review" asp-route-slug="@project.Slug">Refresh review</a>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Publish">
+                <input type="hidden" name="Revision" value="@project.Revision" />
+                <button class="button button-primary" type="submit">@(project.Previews == PreviewStatus.Failed ? "Publish as shown" : "Publish project")</button>
+            </form>
+            @if (project.Previews == PreviewStatus.Failed)
+            {
+                <form method="post" asp-page-handler="RetryPreviews">
+                    <input type="hidden" name="Revision" value="@project.Revision" />
+                    <button class="button" type="submit">Retry previews</button>
+                </form>
+            }
+        }
+        <button class="button button-danger" type="button" data-delete-open aria-haspopup="dialog" aria-controls="delete-confirmation" hidden>@deleteLabel</button>
+        <a class="button button-danger" data-delete-fallback asp-page="/Projects/Review" asp-route-slug="@project.Slug"
+           asp-route-confirmDelete="true" asp-fragment="delete-confirmation">@deleteLabel</a>
+    </div>
+</section>
+<dialog class="surface delete-dialog" id="delete-confirmation" aria-labelledby="delete-title" aria-describedby="delete-description"
+        open="@Model.ShowDeleteConfirmation">
+    <h2 id="delete-title">@(deleteLabel)?</h2>
+    <p id="delete-description">
+        This removes <strong>@project.Title</strong> and its uploads.
+        @if (project.IsPublished)
+        {
+            <text>Its public watch link will stop working. To keep a private copy, cancel and choose Unpublish instead.</text>
+        }
+    </p>
+    <form method="post" asp-page-handler="Delete">
+        <input type="hidden" name="Revision" value="@project.Revision" />
+        <div class="delete-dialog-actions">
+            <a class="button" data-delete-cancel asp-page="/Projects/Review" asp-route-slug="@project.Slug" autofocus>Cancel</a>
+            <button class="button button-danger" type="submit" name="confirmDelete" value="true">@deleteLabel</button>
+        </div>
+    </form>
+</dialog>

@@ -178,3 +178,66 @@ curl.exe --fail --silent --show-error --range 0-1 --dump-header - --output NUL `
 Expect `206 Partial Content`, `Content-Type: video/mp4`, and a `Content-Range`
 for bytes `0-1`. This checks delivery; it does not replace a browser playback
 test.
+
+## Configure the producer portal
+
+Deploy the same `DaddyNo.Web` package for both experiences. Bind `daddyno.fun`
+and `producer.daddyno.fun` to the existing App Service, each with its own DNS
+validation and TLS binding. Use the App Service custom-domain instructions for
+the CNAME and ownership verification TXT record for the producer subdomain.
+The public site and its `/watch/{slug}` and `/media/{slug}` routes remain
+anonymous. The producer hostname serves `/projects`, `/projects/new` and
+`/projects/{slug}/review`; private drafts also have a details editor at
+`/projects/{slug}/edit`. These pages and their handlers aren't served on the
+public or default App Service host. Editing changes the title, synopsis,
+category, and featured setting without replacing the media or watch slug.
+
+1. Create a single-tenant Entra web app registration with the redirect URI
+   `https://producer.daddyno.fun/signin-producer`. Define a user app role with the
+   value `Producer` and assign it only to invited producers in the enterprise
+   application. The hostname is not a substitute for the role check.
+2. Set `Producer__Host=producer.daddyno.fun`, `Producer__TenantId`, and
+   `Producer__ClientId` in App Service. Supply `Producer__ClientSecret` as a
+   protected setting or Key Vault reference. Leave `Producer__Host` unset to
+   keep the portal disabled. Keep App Service's HTTPS forwarding enabled so
+   the sign-in callback uses HTTPS (`ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`
+   if HTTPS terminates at the App Service proxy and isn't already forwarded).
+   Do not require App Service-level sign-in for the entire app; Razor
+   authorizes the producer area.
+3. Verify a producer can sign in, an account without the role cannot open the
+   dashboard, and the dashboard isn't reachable from the public hostname.
+   Save a test draft and confirm public watch and media routes return `404`.
+   Then publish explicitly and verify the correct filter, synopsis, Quick Look,
+   and full-film range playback while signed out.
+
+The portal uses the existing managed identity and scoped storage assignments.
+Producer rows reserve their slug in the `videos` partition while still private;
+their assets stay in the private `drafts` container. Publish copies the assets
+to `published` before flipping that row public. **Unpublish** hides the film and
+its previews without removing the private project. **Delete** hides it first
+and removes its assets from both containers, subject to storage's soft-delete
+retention. Both actions apply to projects created through the portal. Legacy
+operator-published rows and blob names continue to work unchanged.
+
+Use a browser-ready H.264 MP4 (AAC if it has audio), up to 64 MiB. The portal
+checks the file type header and size, not codecs; play it on the review page
+before publishing. Upload a reviewed JPEG poster or short MP4 teaser if
+available. If either is missing, a background job calls the packaged .NET
+preview worker, which needs `ffmpeg` (with `libx264`) and `ffprobe` on the
+web process's `PATH`. Provision and verify these binaries on the deployment
+host; installing FFmpeg on the CI runner doesn't install it on App Service.
+The worker preserves supplied assets, takes a frame from the film for a
+missing poster, and generates a muted excerpt for films of at least six
+seconds. The review page reports progress and offers Retry on failure.
+Publish uses the assets shown during review; it does not rerender them.
+
+For a credential-free HTTP test against the actual storage adapters, start a
+disposable Azurite instance in a scratch folder with its default loopback
+ports (`azurite --skipApiVersionCheck --location <scratch-folder>`), make
+sure FFmpeg and FFprobe are on `PATH`, then run:
+
+```powershell
+$env:DADDYNO_TEST_AZURITE = '1'
+dotnet test .\tests\DaddyNo.Web.Tests\DaddyNo.Web.Tests.csproj -c Release --filter FullyQualifiedName~ProducerTests
+Remove-Item Env:\DADDYNO_TEST_AZURITE
+```

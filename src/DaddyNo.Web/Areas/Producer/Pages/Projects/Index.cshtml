@@ -1,0 +1,42 @@
+@page "/projects"
+@model IndexModel
+@{
+    ViewData["Title"] = "Projects";
+    var published = Model.Projects.Count(project => project.IsPublished);
+    var drafts = Model.Projects.Count - published;
+}
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Channel library</p>
+        <h1>Projects</h1>
+        <p class="lede">Review your private drafts and see what's on the channel.</p>
+    </div>
+    <a class="button button-primary" asp-page="./New"><span aria-hidden="true">+</span> New project</a>
+</div>
+@if (Model.Projects.Count == 0)
+{
+    <section class="surface empty-state" aria-labelledby="empty-title">
+        <h2 id="empty-title">No projects yet.</h2>
+        <p>Upload a web-ready film to start a private draft.</p>
+        <a class="button" asp-page="./New">Upload your first project</a>
+    </section>
+}
+else
+{
+    <section data-project-library aria-label="Project library">
+        <div class="segmented library-filters" role="group" aria-label="Filter projects" data-library-filters hidden>
+            <button type="button" data-filter="all" aria-pressed="true">All <span>@Model.Projects.Count</span></button>
+            <button type="button" data-filter="draft" aria-pressed="false">Drafts <span>@drafts</span></button>
+            <button type="button" data-filter="published" aria-pressed="false">Published <span>@published</span></button>
+        </div>
+        <p class="sr-only" role="status" data-library-count></p>
+        <p class="surface empty-state" data-library-empty hidden>No projects in this view.</p>
+        <ul class="project-grid">
+            @foreach (var project in Model.Projects)
+            {
+                <partial name="_ProjectCard" model="project" />
+            }
+        </ul>
+    </section>
+}

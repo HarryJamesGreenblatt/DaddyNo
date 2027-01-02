@@ -76,7 +76,8 @@ public sealed partial class PublishedVideoService
             PublishedAsset.Teaser => video.HasTeaser,
             _ => false
         };
-        return available ? await _media.OpenReadAsync(video.Slug, asset, cancellationToken) : null;
+        var mediaKey = video.MediaVersion is { } version ? $"projects/{version:N}" : video.Slug;
+        return available ? await _media.OpenReadAsync(mediaKey, asset, cancellationToken) : null;
     }
 
     /// <summary>Checks whether an entry belongs in the public catalog.</summary>
@@ -84,7 +85,7 @@ public sealed partial class PublishedVideoService
         entry.IsPublished && IsCanonicalSlug(entry.Video.Slug) && !string.IsNullOrWhiteSpace(entry.Video.Title);
 
     /// <summary>Checks the public URL and media filename convention.</summary>
-    private static bool IsCanonicalSlug(string slug) => slug.Length <= 80 && SlugPattern().IsMatch(slug);
+    public static bool IsCanonicalSlug(string? slug) => slug is { Length: <= 80 } && SlugPattern().IsMatch(slug);
 
     /// <summary>Matches lowercase ASCII words separated by single hyphens.</summary>
     [GeneratedRegex(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z")]

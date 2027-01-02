@@ -3,14 +3,16 @@ using System.Security.Cryptography;
 namespace DaddyNo.Media.Worker;
 
 /// <summary>Prepares missing preview drafts without modifying the source or existing assets.</summary>
-/// <param name="renderer">The media renderer used by this worker.</param>
-internal sealed class PreviewGenerationService(FfmpegPreviewRenderer renderer)
+public sealed class PreviewGenerationService
 {
+    private readonly FfmpegPreviewRenderer renderer = new();
+
     /// <summary>Generates missing assets from a local MP4 in a private, per-export directory.</summary>
     /// <param name="sourcePath">The local web-ready copy, not a production master.</param>
     /// <param name="outputDirectory">The location for draft poster and teaser files.</param>
     /// <param name="cancellationToken">Cancels hashing and any running media process.</param>
-    public async Task GenerateMissingAsync(string sourcePath, string outputDirectory, CancellationToken cancellationToken)
+    public async Task GenerateMissingAsync(string sourcePath, string outputDirectory, CancellationToken cancellationToken,
+        bool generatePoster = true, bool generateTeaser = true, bool allowDarkPoster = false)
     {
         var source = Path.GetFullPath(sourcePath);
         if (!File.Exists(source) || !Path.GetExtension(source).Equals(".mp4", StringComparison.OrdinalIgnoreCase))
@@ -23,8 +25,8 @@ internal sealed class PreviewGenerationService(FfmpegPreviewRenderer renderer)
         if (source.Equals(teaser, comparison))
             throw new ArgumentException("The source cannot also be the teaser output.", nameof(outputDirectory));
 
-        var needsPoster = !File.Exists(poster);
-        var needsTeaser = !File.Exists(teaser);
+        var needsPoster = generatePoster && !File.Exists(poster);
+        var needsTeaser = generateTeaser && !File.Exists(teaser);
         if (!needsPoster && !needsTeaser)
             return;
 
@@ -37,7 +39,11 @@ internal sealed class PreviewGenerationService(FfmpegPreviewRenderer renderer)
             var sourceHash = await HashAsync(source, cancellationToken);
             var duration = await renderer.GetDurationAsync(source, cancellationToken);
             if (needsPoster)
+            {
                 await renderer.RenderPosterAsync(source, draftPoster, duration, cancellationToken);
+                if (allowDarkPoster && !File.Exists(draftPoster))
+                    await renderer.RenderPosterAsync(source, draftPoster, duration, cancellationToken, skipDarkFrames: false);
+            }
             if (needsTeaser && duration >= 6)
                 await renderer.RenderTeaserAsync(source, draftTeaser, duration, cancellationToken);
 

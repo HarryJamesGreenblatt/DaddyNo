@@ -1,0 +1,3 @@
+@model bool
+
+<span class="status @(Model ? "status-published" : "status-draft")">@(Model ? "Published" : "Draft")</span>

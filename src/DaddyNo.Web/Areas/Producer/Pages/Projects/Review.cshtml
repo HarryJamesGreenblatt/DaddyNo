@@ -1,0 +1,54 @@
+@page "/projects/{slug}/review"
+@model ReviewModel
+@{
+    ViewData["Title"] = "Review project";
+}
+
+<a class="back-link" asp-page="./Index">&larr; All projects</a>
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Project review</p>
+        <h1>@Model.Project.Title</h1>
+    </div>
+    <partial name="_ProjectStatus" model="Model.Project.IsPublished" />
+</div>
+<div class="review-grid">
+    <div class="review-main">
+        <partial name="_ReviewMedia" model="Model.Project" />
+        <partial name="_ProjectActions" model="Model" />
+    </div>
+    <aside class="review-sidebar" aria-label="Project details and visibility">
+        <section class="surface detail-panel" aria-labelledby="metadata-title">
+            <div class="panel-heading">
+                <h2 class="eyebrow" id="metadata-title">Details</h2>
+                @if (!Model.Project.IsPublished)
+                {
+                    <a class="edit-link" asp-page="./Edit" asp-route-slug="@Model.Project.Slug" aria-label="Edit draft details">Edit</a>
+                }
+            </div>
+            <dl>
+                <dt>Category</dt>
+                <dd>@(VideoCategories.Find(Model.Project.Category)?.Label ?? Model.Project.Category)</dd>
+                <dt>Synopsis</dt>
+                <dd class="synopsis">@Model.Project.Synopsis</dd>
+                <dt>Featured spot</dt>
+                <dd>@(Model.Project.IsFeatured ? "Eligible" : "Not marked as featured")</dd>
+                <dt>Watch path</dt>
+                <dd><code>/watch/@Model.Project.Slug</code></dd>
+            </dl>
+        </section>
+        <section class="surface detail-panel" aria-labelledby="visibility-title">
+            <h2 class="eyebrow" id="visibility-title">Visibility</h2>
+            @if (Model.Project.IsPublished)
+            {
+                <p class="visibility-state">On the channel</p>
+                <p>Viewers can find and watch this project on the public site.</p>
+            }
+            else
+            {
+                <p class="visibility-state">Private draft</p>
+                <p>Only producers can see this project until it is published.</p>
+            }
+        </section>
+    </aside>
+</div>

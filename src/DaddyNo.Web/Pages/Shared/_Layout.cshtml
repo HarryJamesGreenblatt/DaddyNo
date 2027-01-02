@@ -7,6 +7,8 @@
     <title>@(ViewData["Title"] ?? "Daddy No! | Fake commercials. Odd little films.")</title>
     <link rel="icon" type="image/png" href="~/images/daddyno-badge.png" asp-append-version="true">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/brand-assets/brand.css" asp-append-version="true">
+    <script src="~/brand-assets/brand.js" asp-append-version="true" type="module"></script>
     <script src="~/js/site.js" asp-append-version="true" type="module"></script>
 </head>
 <body>
@@ -14,11 +16,7 @@
     <a class="skip" href="#main">Skip to content</a>
     <header class="top wrap">
         <a class="brand" asp-page="/Index" aria-label="Daddy No! Home">
-            <img src="~/images/daddyno-badge.png" asp-append-version="true" width="78" height="78" alt="">
-            <span>
-                <span class="wordmark">daddyno<span>.fun</span></span>
-                <span class="brand-line">Fake commercials. Odd little films.</span>
-            </span>
+            <partial name="_BrandIdentity" model='("Fake commercials. Odd little films.")' />
         </a>
         <nav aria-label="Main">
             <a asp-page="/Index" asp-fragment="work">Watch</a>

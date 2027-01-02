@@ -28,3 +28,8 @@ dotnet test .\tests\DaddyNo.Web.Tests\DaddyNo.Web.Tests.csproj -c Release
 endpoint call its service; Azure Tables and Blob Storage are adapters in
 `DaddyNo.Web`. See the [Azure runbook](infra/README.md#publish-the-first-web-copy)
 for the development deployment and first catalog entry.
+
+The [Producer portal](infra/README.md#configure-the-producer-portal) is an
+invited-only Razor Area in the same web app, with its own hostname and layout.
+Producers can save a private upload, review it, and explicitly publish it to the
+shared catalog without a code release.

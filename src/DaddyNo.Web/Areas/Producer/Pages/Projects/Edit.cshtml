@@ -1,0 +1,45 @@
+@page "/projects/{slug}/edit"
+@model EditModel
+@{ ViewData["Title"] = "Edit draft details"; }
+
+<a class="back-link" asp-page="./Review" asp-route-slug="@Model.Project.Slug">&larr; Review project</a>
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Private draft</p>
+        <h1>Edit draft details</h1>
+        <p class="lede">This changes what viewers will read, not the film, previews, or watch URL.</p>
+    </div>
+</div>
+<form class="upload-form" method="post">
+    <input asp-for="Input.Revision" type="hidden" />
+    <div asp-validation-summary="All" role="alert"></div>
+    <section class="surface form-section" aria-labelledby="edit-details-title">
+        <h2 class="eyebrow" id="edit-details-title">Details</h2>
+        <div class="field">
+            <label asp-for="Input.Title">Title</label>
+            <input asp-for="Input.Title" required maxlength="120" />
+            <span asp-validation-for="Input.Title" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Input.Synopsis">Synopsis</label>
+            <textarea asp-for="Input.Synopsis" rows="4" required maxlength="2000"></textarea>
+            <span asp-validation-for="Input.Synopsis" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Input.Category">Category</label>
+            <select asp-for="Input.Category" required>
+                <option value="">Choose a category</option>
+                @foreach (var category in VideoCategories.All)
+                {
+                    <option value="@category.Key">@category.Label</option>
+                }
+            </select>
+            <span asp-validation-for="Input.Category" class="field-error"></span>
+        </div>
+        <label class="check-field"><input asp-for="Input.IsFeatured" /> Mark as eligible for the featured spot</label>
+    </section>
+    <div class="form-actions">
+        <a class="button" asp-page="./Review" asp-route-slug="@Model.Project.Slug">Cancel</a>
+        <button class="button button-primary" type="submit">Save changes</button>
+    </div>
+</form>

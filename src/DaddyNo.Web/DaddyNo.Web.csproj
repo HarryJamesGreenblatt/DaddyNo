@@ -6,8 +6,11 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DaddyNo.Video\DaddyNo.Video.csproj" />
+    <ProjectReference Include="..\DaddyNo.Media.Worker\DaddyNo.Media.Worker.csproj" />
     <PackageReference Include="Azure.Data.Tables" Version="12.13.0" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="Azure.Storage.Blobs" Version="12.30.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 </Project>

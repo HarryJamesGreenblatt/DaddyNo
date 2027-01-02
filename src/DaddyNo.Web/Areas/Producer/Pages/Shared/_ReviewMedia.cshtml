@@ -1,0 +1,44 @@
+@model ProducerProject
+@{
+    var route = new { slug = Model.Slug };
+    var poster = Model.HasPoster ? Url.Page("/Projects/Review", "Poster", route) : null;
+}
+
+<section class="surface review-media" data-review-media aria-labelledby="media-title">
+    <header class="media-toolbar">
+        <h2 id="media-title">Media preview</h2>
+        <div class="segmented" role="group" aria-label="Preview version" data-media-controls hidden>
+            <button type="button" data-preview="full-preview" aria-controls="full-preview" aria-pressed="true">Full film</button>
+            <button type="button" data-preview="quick-preview" aria-controls="quick-preview" aria-pressed="false">Quick Look</button>
+        </div>
+    </header>
+    <section class="preview-panel" id="full-preview" aria-labelledby="full-film-title">
+        <h3 id="full-film-title">Full film</h3>
+        <video controls playsinline preload="metadata" poster="@poster" src="@Url.Page("/Projects/Review", "Film", route)"></video>
+        <p>What viewers play on the watch page.</p>
+    </section>
+    <section class="preview-panel" id="quick-preview" aria-labelledby="quick-look-title">
+        <h3 id="quick-look-title">Quick Look</h3>
+        @if (Model.HasTeaser)
+        {
+            <video controls muted playsinline preload="none" poster="@poster" src="@Url.Page("/Projects/Review", "Teaser", route)"></video>
+            <p>The short preview viewers see before opening the full film.</p>
+        }
+        else
+        {
+            <div class="artwork">
+                @if (poster is not null)
+                {
+                    <img src="@poster" alt="Uploaded poster" />
+                }
+                else
+                {
+                    <span>@(Model.Previews == PreviewStatus.Pending ? "Preparing Quick Look" : "Channel artwork")</span>
+                }
+            </div>
+            <p>@(Model.Previews == PreviewStatus.Pending
+                ? "Missing previews are being generated from the full film."
+                : "A motion preview isn't available. Quick Look will show the synopsis and artwork.")</p>
+        }
+    </section>
+</section>

@@ -20,12 +20,13 @@ internal sealed class FfmpegPreviewRenderer
     }
 
     /// <summary>Samples early frames and saves the first frame that is not nearly black.</summary>
-    public Task RenderPosterAsync(string source, string output, double duration, CancellationToken cancellationToken) =>
+    public Task RenderPosterAsync(string source, string output, double duration, CancellationToken cancellationToken,
+        bool skipDarkFrames = true) =>
         RunAsync("ffmpeg",
             ["-nostdin", "-v", "error", "-n", "-protocol_whitelist", "file", "-f", "mov",
                 "-t", Seconds(Math.Min(10, duration * 0.6)), "-i", source, "-map", "0:V:0",
-                "-vf", "fps=6,scale=640:640:force_original_aspect_ratio=decrease,setsar=1," +
-                       "blackframe=amount=0:threshold=32,metadata=mode=select:key=lavfi.blackframe.pblack:value=95:function=less",
+                "-vf", (skipDarkFrames ? "fps=6," : "") + "scale=640:640:force_original_aspect_ratio=decrease,setsar=1" +
+                       (skipDarkFrames ? ",blackframe=amount=0:threshold=32,metadata=mode=select:key=lavfi.blackframe.pblack:value=95:function=less" : ""),
                 "-frames:v", "1", "-pix_fmt", "yuvj420p", "-q:v", "3", "-f", "image2", "-update", "1", output],
             cancellationToken);
 

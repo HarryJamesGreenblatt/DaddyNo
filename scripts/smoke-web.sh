@@ -19,7 +19,12 @@ done
 page=$(curl --fail --silent --show-error --max-time 5 "$url/")
 grep -Fq '<span class="wordmark">daddyno<span>.fun</span></span>' <<< "$page"
 grep -Fq '<h1 id="feature-title">Stand by</h1>' <<< "$page"
-curl --fail --silent --show-error --max-time 5 "$url/css/site.css" | grep -Fq 'badge-crt'
+brand_css=$(sed -nE 's@.*href="(/brand-assets/brand[^"]*\.css)".*@\1@p' <<< "$page")
+brand_js=$(sed -nE 's@.*src="(/brand-assets/brand[^"]*\.js)".*@\1@p' <<< "$page")
+[[ -n "$brand_css" && -n "$brand_js" ]]
+curl --fail --silent --show-error --max-time 5 -o /dev/null "$url/css/site.css"
+curl --fail --silent --show-error --max-time 5 "$url$brand_css" | grep -Fq 'badge-crt'
+curl --fail --silent --show-error --max-time 5 -o /dev/null "$url$brand_js"
 curl --fail --silent --show-error --max-time 5 -o /dev/null "$url/js/site.js"
 badge_path=$(sed -nE 's@.*<img [^>]*src="(/images/[^"]+)".*@\1@p' <<< "$page")
 badge_info=$(curl --fail --silent --show-error --max-time 5 -o /dev/null -w '%{content_type} %{size_download}' "$url$badge_path")

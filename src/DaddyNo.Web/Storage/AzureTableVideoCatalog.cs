@@ -10,7 +10,7 @@ internal sealed class AzureTableVideoCatalog(TableClient table) : IPublishedVide
     #region Constants
 
     /// <summary>The shared partition for video entries; row keys are the video slugs.</summary>
-    private const string Partition = "videos";
+    internal const string Partition = "videos";
 
     #endregion
 
@@ -45,7 +45,8 @@ internal sealed class AzureTableVideoCatalog(TableClient table) : IPublishedVide
             Artwork = row.GetString("Artwork"),
             FrameNote = row.GetString("FrameNote"),
             HasPoster = row.GetBoolean("HasPoster") == true,
-            HasTeaser = row.GetBoolean("HasTeaser") == true
+            HasTeaser = row.GetBoolean("HasTeaser") == true,
+            MediaVersion = row.GetGuid("MediaVersion")
         },
         row.GetBoolean("IsPublished") == true,
         row.GetInt32("SortOrder") ?? int.MaxValue);

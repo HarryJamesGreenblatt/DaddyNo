@@ -1,0 +1,21 @@
+@model ProducerProject
+
+<li class="project-card surface" data-project-status="@(Model.IsPublished ? "published" : "draft")">
+    <a class="project-link" asp-page="/Projects/Review" asp-route-slug="@Model.Slug">
+        <div class="artwork project-artwork">
+            @if (Model.HasPoster)
+            {
+                <img src="@Url.Page("/Projects/Review", "Poster", new { slug = Model.Slug })" alt="" loading="lazy" />
+            }
+            else
+            {
+                <span>No poster yet</span>
+            }
+        </div>
+        <div class="project-meta">
+            <p class="eyebrow">@(VideoCategories.Find(Model.Category)?.Label ?? Model.Category)</p>
+            <h2>@Model.Title</h2>
+            <partial name="_ProjectStatus" model="Model.IsPublished" />
+        </div>
+    </a>
+</li>

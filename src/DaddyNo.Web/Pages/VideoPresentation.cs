@@ -6,17 +6,10 @@ namespace DaddyNo.Web.Pages;
 internal static class VideoPresentation
 {
     /// <summary>Returns a known filter key or the all-only fallback category.</summary>
-    public static string Kind(string? kind) => kind is "short" or "sketch" or "commercial" or "experiment" ? kind : "other";
+    public static string Kind(string? kind) => VideoCategories.Find(kind)?.Key ?? "other";
 
     /// <summary>Returns the category label used in cards and watch details.</summary>
-    public static string Label(string? kind) => kind switch
-    {
-        "short" => "Short film",
-        "sketch" => "Comedy sketch",
-        "commercial" => "Fake commercial",
-        "experiment" => "Motion experiment",
-        _ => "Daddy No! production"
-    };
+    public static string Label(string? kind) => VideoCategories.Find(kind)?.Label ?? "Daddy No! production";
 
     /// <summary>Formats a running time without displaying unknown or invalid durations.</summary>
     public static string? Duration(int? seconds) => seconds is > 0

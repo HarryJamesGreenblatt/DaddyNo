@@ -6,6 +6,9 @@ namespace DaddyNo.Video;
 /// <param name="Description">The optional display description.</param>
 public sealed record PublishedVideo(string Slug, string Title, string Description)
 {
+    /// <summary>Gets the immutable media version for producer uploads, if any.</summary>
+    public Guid? MediaVersion { get; init; }
+
     /// <summary>Gets the optional lineup category key.</summary>
     public string? Kind { get; init; }
 

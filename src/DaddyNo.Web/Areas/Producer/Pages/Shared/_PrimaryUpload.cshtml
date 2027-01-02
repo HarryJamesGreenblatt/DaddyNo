@@ -1,0 +1,14 @@
+@model NewModel.DraftInput
+
+<section class="surface form-section" aria-labelledby="upload-title">
+    <h2 id="upload-title"><span class="step" aria-hidden="true">01</span> Upload the full film</h2>
+    <div class="upload-box field">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
+            <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />
+        </svg>
+        <label asp-for="Film">Choose a web-ready MP4</label>
+        <small id="film-help">Up to 64 MiB. Use the playback copy, not a production master.</small>
+        <input asp-for="Film" type="file" accept="video/mp4,.mp4" required aria-describedby="film-help" />
+        <span asp-validation-for="Film" class="field-error"></span>
+    </div>
+</section>

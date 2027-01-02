@@ -20,26 +20,8 @@ h1, h2, h3, p { margin: 0; }
 .wrap { width: min(100% - 64px, 1360px); margin-inline: auto; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 102px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
-.brand img { display: block; flex: none; width: 78px; height: auto; border-radius: 50%; animation: badge-crt 0.75s cubic-bezier(.82, 0, 1, 1); }
-@keyframes badge-crt {
-  0%, 10% { transform: scaleY(.025); filter: brightness(1.45); }
-  100% { transform: scaleY(1); filter: brightness(1); }
-}
+.brand img { display: block; flex: none; width: 78px; height: auto; border-radius: 50%; }
 .wordmark { display: block; font: 700 clamp(1.45rem, 3vw, 2.1rem)/1 var(--display); letter-spacing: -.055em; }
-.wordmark > span {
-  --neon-lit: #fff5e8;
-  --neon-dim: #cb6057;
-  --neon-restrike: #fffdfa;
-  --neon-glow: 0 0 1px #fffaf1, 0 0 3px #ffad7e, 0 0 7px #ff5037,
-    0 0 15px #ff3526c9, 0 0 27px #ff2e2266;
-  --neon-bloom: 0 0 1px #fff, 0 0 4px #ffd8a8, 0 0 9px #ff6b43,
-    0 0 18px #ff4029f2, 0 0 32px #ff351fa6;
-  display: inline-block;
-  font-family: monospace;
-  color: var(--neon-lit);
-  -webkit-text-stroke: .45px currentColor;
-  text-shadow: var(--neon-glow);
-}
 .brand-line { display: block; margin-top: 4px; color: var(--muted); font-size: .75rem; }
 nav { display: flex; align-items: center; gap: clamp(14px, 3vw, 40px); }
 nav a { color: var(--muted); font-size: .875rem; }
@@ -126,5 +108,4 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .brand img { animation: none; }
 }

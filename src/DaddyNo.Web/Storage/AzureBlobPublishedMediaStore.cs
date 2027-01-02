@@ -19,7 +19,11 @@ internal sealed class AzureBlobPublishedMediaStore(BlobServiceClient service) : 
     #region Methods
 
     /// <inheritdoc />
-    public async Task<Stream?> OpenReadAsync(string slug, PublishedAsset asset, CancellationToken cancellationToken)
+    public Task<Stream?> OpenReadAsync(string mediaKey, PublishedAsset asset, CancellationToken cancellationToken) =>
+        OpenAsync(_published.GetBlobClient(BlobName(mediaKey, asset)), cancellationToken);
+
+    /// <summary>Maps an internal media key and asset to its blob name.</summary>
+    internal static string BlobName(string mediaKey, PublishedAsset asset)
     {
         var suffix = asset switch
         {
@@ -28,7 +32,12 @@ internal sealed class AzureBlobPublishedMediaStore(BlobServiceClient service) : 
             PublishedAsset.Teaser => ".teaser.mp4",
             _ => throw new ArgumentOutOfRangeException(nameof(asset))
         };
-        var blob = _published.GetBlobClient(slug + suffix);
+        return mediaKey + suffix;
+    }
+
+    /// <summary>Opens a private blob with range support, returning null only for a missing blob.</summary>
+    internal static async Task<Stream?> OpenAsync(BlobClient blob, CancellationToken cancellationToken)
+    {
         try
         {
             return await blob.OpenReadAsync(new BlobOpenReadOptions(allowModifications: false), cancellationToken);
