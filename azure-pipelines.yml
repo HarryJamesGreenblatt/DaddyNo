@@ -1,4 +1,5 @@
 trigger:
+  batch: true
   branches:
     include:
       - main
@@ -7,50 +8,85 @@ trigger:
 pool:
   vmImage: ubuntu-24.04
 
-steps:
-  - bash: |
-      set -euo pipefail
-      az bicep install --version v0.46.1
-      for template in infra/main.bicep infra/access.bicep; do
-        az bicep lint --file "$template"
-        az bicep build --file "$template" --stdout > /dev/null
-      done
-    displayName: Lint and compile Azure infrastructure
+stages:
+  - stage: Build
+    displayName: Validate and package
+    jobs:
+      - job: BuildWeb
+        steps:
+          - bash: |
+              set -euo pipefail
+              az bicep install --version v0.46.1
+              for template in infra/main.bicep infra/access.bicep; do
+                az bicep lint --file "$template"
+                az bicep build --file "$template" --stdout > /dev/null
+              done
+            displayName: Lint and compile Azure infrastructure
 
-  - task: UseDotNet@2
-    displayName: Install .NET 10 SDK
-    inputs:
-      version: '10.0.x'
+          - task: UseDotNet@2
+            displayName: Install .NET 10 SDK
+            inputs:
+              version: '10.0.x'
 
-  - bash: dotnet test tests/DaddyNo.Web.Tests/DaddyNo.Web.Tests.csproj --configuration Release
-    displayName: Test the public viewer and private producer routes
+          - bash: dotnet test tests/DaddyNo.Web.Tests/DaddyNo.Web.Tests.csproj --configuration Release
+            displayName: Test the public viewer and private producer routes
 
-  - bash: |
-      set -euo pipefail
-      if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-        sudo apt-get update -qq
-        sudo apt-get install -y --no-install-recommends ffmpeg
-      fi
-      dotnet build src/DaddyNo.Media.Worker/DaddyNo.Media.Worker.csproj --configuration Release
-      bash scripts/smoke-preview-worker.sh src/DaddyNo.Media.Worker/bin/Release/net10.0/DaddyNo.Media.Worker.dll
-    displayName: Smoke-test preview generation with FFmpeg
+          - bash: |
+              set -euo pipefail
+              if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+                sudo apt-get update -qq
+                sudo apt-get install -y --no-install-recommends ffmpeg
+              fi
+              dotnet build src/DaddyNo.Media.Worker/DaddyNo.Media.Worker.csproj --configuration Release
+              bash scripts/smoke-preview-worker.sh src/DaddyNo.Media.Worker/bin/Release/net10.0/DaddyNo.Media.Worker.dll
+            displayName: Smoke-test preview generation with FFmpeg
 
-  - bash: |
-      set -euo pipefail
-      dotnet publish src/DaddyNo.Web/DaddyNo.Web.csproj --configuration Release --output "$PUBLISH_DIR"
-      bash scripts/smoke-web.sh "$PUBLISH_DIR"
-    displayName: Publish and smoke-test Razor Pages
-    env:
-      PUBLISH_DIR: $(Build.ArtifactStagingDirectory)/web
+          - bash: |
+              set -euo pipefail
+              printf '%s\n' "$BUILD_SOURCEVERSION" > "src/DaddyNo.Web/wwwroot/build-$BUILD_BUILDID.txt"
+              dotnet publish src/DaddyNo.Web/DaddyNo.Web.csproj --configuration Release --output "$PUBLISH_DIR"
+              bash scripts/smoke-web.sh "$PUBLISH_DIR"
+            displayName: Publish and smoke-test Razor Pages
+            env:
+              PUBLISH_DIR: $(Build.ArtifactStagingDirectory)/web
 
-  - task: ArchiveFiles@2
-    displayName: Create App Service package
-    inputs:
-      rootFolderOrFile: $(Build.ArtifactStagingDirectory)/web
-      includeRootFolder: false
-      archiveType: zip
-      archiveFile: $(Build.ArtifactStagingDirectory)/DaddyNo.Web.zip
+          - task: ArchiveFiles@2
+            displayName: Create App Service package
+            inputs:
+              rootFolderOrFile: $(Build.ArtifactStagingDirectory)/web
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: $(Build.ArtifactStagingDirectory)/DaddyNo.Web.zip
 
-  - publish: $(Build.ArtifactStagingDirectory)/DaddyNo.Web.zip
-    artifact: web-app
-    displayName: Publish web application artifact
+          - publish: $(Build.ArtifactStagingDirectory)/DaddyNo.Web.zip
+            artifact: web-app
+            displayName: Publish web application artifact
+
+  # Omit the protected deployment resources entirely from PR builds.
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+      - stage: DeployStaging
+        displayName: Deploy to staging
+        dependsOn: Build
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        lockBehavior: runLatest
+        jobs:
+          - deployment: DeployWeb
+            environment: daddyno
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - checkout: self
+                    - download: none
+                    - download: current
+                      artifact: web-app
+                    - task: AzureCLI@2
+                      displayName: Deploy and verify the validated ZIP
+                      inputs:
+                        azureSubscription: sc-daddyno
+                        scriptType: bash
+                        scriptLocation: scriptPath
+                        scriptPath: scripts/deploy-staging.sh
+                      env:
+                        DADDYNO_STAGING_APP: $(DaddyNoStagingApp)
+                        DADDYNO_PACKAGE: $(Pipeline.Workspace)/web-app/DaddyNo.Web.zip

@@ -17,7 +17,7 @@ manual builds once it contains the YAML. In **Repos > Branches > main >
 Branch policies**, add the pipeline under **Build validation** with
 **Automatic** trigger and **Required** policy. The YAML's `main` trigger
 handles pushes; the branch policy queues PR validation. Run it once and
-check the job log. It does not need an Azure service connection.
+check the job log. PR validation does not use an Azure service connection.
 
 ## Apply infrastructure from approved main
 
@@ -72,15 +72,37 @@ az deployment group create --name daddyno-data-access --resource-group $group `
     --template-file infra/access.bicep --parameters @access
 ```
 
-For the Razor deployment, create a `daddyno` Azure Pipelines
-environment and a `sc-daddyno` Azure Resource Manager service connection using workload
-identity federation scoped to `rg-daddyno`. Authorize only the pipeline that
-deploys the app. The connection must not be able to grant Azure roles.
+## Enable automatic staging deployment
+
+The existing **DaddyNo Infrastructure Validation** pipeline builds and tests all
+PRs. On `main` only, it deploys that run's tested `web-app` ZIP to the existing
+staging App Service and waits for its build marker and `/healthz`. It does not
+provision infrastructure, change settings, or publish media.
+
+1. In **Project settings > Service connections**, create an **Azure Resource
+   Manager** connection named `sc-daddyno` using **Workload identity
+   federation**. Choose the staging subscription and `rg-daddyno` only.
+   Do not grant access to all pipelines. Under **Pipeline permissions** add
+   only **DaddyNo Infrastructure Validation**, and under **Approvals and
+   checks** add **Branch control** allowing only `refs/heads/main`.
+2. In **Pipelines > Environments**, create `daddyno` with no resource. Authorize
+   the same pipeline and add an **Exclusive lock** check so deployments
+   cannot overlap. No manual approval is needed on this staging environment.
+3. In the pipeline's **Variables**, set `DaddyNoStagingApp` to the App Service
+   name returned by the foundation deployment's `appName` output. Do not make
+   it overridable at queue time.
+
+Keep SCM basic authentication disabled. The pipeline identity must not be
+able to grant Azure roles. Its deployment does not use or change the App
+Service's managed identity for media storage, producer sign-in settings,
+or the host's FFmpeg startup configuration. Confirm the first successful
+`main` run records **Deploy to staging** and reports the expected running build
+ID. If a run fails the live check, inspect the deployment logs before retrying.
 
 ## Publish the first web copy
 
-Deploy the approved `main` build's `web-app` ZIP to the development App Service
-via the Entra-authenticated deployment path. The foundation template sets
+Wait for the approved `main` build's **Deploy to staging** stage to finish.
+The foundation template sets
 `VideoStorage__AccountName`; if the existing app predates that setting, set it
 to the foundation deployment's `storageAccountName` output before checking the
 site. App Service uses its system-assigned managed identity. No storage keys or

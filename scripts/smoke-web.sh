@@ -16,6 +16,9 @@ for attempt in {1..30}; do
   sleep 1
 done
 [[ "$health" == Healthy ]]
+if [[ -n "${BUILD_BUILDID:-}" ]]; then
+  [[ "$(curl --fail --silent --max-time 5 "$url/build-$BUILD_BUILDID.txt")" == "$BUILD_SOURCEVERSION" ]]
+fi
 page=$(curl --fail --silent --show-error --max-time 5 "$url/")
 grep -Fq '<span class="wordmark">daddyno<span>.fun</span></span>' <<< "$page"
 grep -Fq '<h1 id="feature-title">Stand by</h1>' <<< "$page"
