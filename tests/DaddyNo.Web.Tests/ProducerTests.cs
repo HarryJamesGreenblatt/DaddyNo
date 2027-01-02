@@ -165,8 +165,10 @@ public sealed class ProducerTests
         Assert.Contains("Private draft", review);
         Assert.Contains("New synopsis from the producer.", review);
         Assert.Contains("handler=Teaser", review);
-        Assert.Contains("data-preview=\"full-preview\"", review);
-        Assert.Contains("data-preview=\"quick-preview\"", review);
+        Assert.Contains("data-preview=\"full-preview\" aria-controls=\"full-preview\" aria-pressed=\"true\">Full</button>", review);
+        Assert.Contains("data-preview=\"quick-preview\" aria-controls=\"quick-preview\" aria-pressed=\"false\">Preview</button>", review);
+        Assert.Contains("<h3 id=\"full-film-title\">Full</h3>", review);
+        Assert.Contains("<h3 id=\"quick-look-title\">Preview</h3>", review);
         var projects = await producer.GetStringAsync("/projects");
         Assert.Contains("data-project-status=\"draft\"", projects);
         Assert.Contains("handler=Poster", projects);
