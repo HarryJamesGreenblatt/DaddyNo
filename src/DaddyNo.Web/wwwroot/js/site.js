@@ -56,6 +56,14 @@ function wireViewer() {
             opener = link;
             viewer.showModal();
             viewer.scrollTop = 0;
+
+            const teaser = content.querySelector('.preview-teaser');
+            if (teaser && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                teaser.muted = true;
+                void teaser.play().catch(() => {
+                    // Browser autoplay policy can reject playback; the controls remain available.
+                });
+            }
         } catch {
             if (!request.signal.aborted) location.assign(link.href);
         }
@@ -83,6 +91,22 @@ function wireArtworkFallback() {
     }
 }
 
+function wireVideoFraming() {
+    const sync = video => {
+        if (!(video instanceof HTMLVideoElement) || !video.videoWidth || !video.videoHeight) return;
+
+        const screen = video.closest('.screen');
+        if (!screen) return;
+        screen.classList.toggle('vertical', video.videoHeight > video.videoWidth);
+        screen.style.setProperty('--screen-ratio', `${video.videoWidth} / ${video.videoHeight}`);
+    };
+
+    document.addEventListener('loadedmetadata', event => sync(event.target), true);
+    document.addEventListener('resize', event => sync(event.target), true);
+    document.querySelectorAll('.screen video').forEach(sync);
+}
+
 wireFilters();
 wireViewer();
 wireArtworkFallback();
+wireVideoFraming();

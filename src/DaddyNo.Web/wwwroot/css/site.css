@@ -78,8 +78,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .watch-link { color: var(--muted); font-size: .875rem; text-decoration: underline; }
 .watch-link:hover { color: var(--accent); }
 .stage { display: grid; justify-items: center; background: #0e0c10; }
-.screen { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
-.screen.vertical { width: auto; max-width: 100%; height: min(49vh, 460px); aspect-ratio: 9 / 16; }
+.screen { position: relative; width: 100%; aspect-ratio: var(--screen-ratio, 16 / 9); overflow: hidden; }
+.screen.vertical { width: auto; max-width: 100%; height: min(49vh, 460px); aspect-ratio: var(--screen-ratio, 9 / 16); }
 .video-player { object-fit: contain; }
 .details { padding: clamp(18px, 4vw, 33px); }
 .details :is(h1, h2) { margin: 8px 0 13px; font: 700 clamp(2rem, 4vw, 3.1rem)/1 var(--display); letter-spacing: -.055em; }

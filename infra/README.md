@@ -154,7 +154,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Catalog insert failed.' }
 
 Optional lineup metadata: `Description` and `FrameNote` are display strings;
 `Kind` is `short`, `sketch`, `commercial`, or `experiment`; `DurationSeconds`
-is an integer; `IsVertical` and `IsFeatured` are Boolean. `Artwork` can select a
+is an integer; `IsVertical` and `IsFeatured` are Boolean. `IsVertical` is a
+layout hint for cards and for the player before metadata loads; playback uses
+the video file's actual display dimensions. `Artwork` can select a
 built-in illustration (`night`, `delivery`, `peel`, `echo`, or `mile`); omit it
 for the channel's default illustration. The first featured entry wins, or the
 channel uses the first lineup entry if none is marked. The lineup is sorted by
